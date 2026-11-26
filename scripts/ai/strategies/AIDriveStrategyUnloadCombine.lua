@@ -95,6 +95,10 @@ AIDriveStrategyUnloadCombine.maxDirectionDifferenceDeg = 35 -- under this angle 
 -- Add a short straight section to align with the combine's course in case it is late for the rendezvous
 AIDriveStrategyUnloadCombine.driveToCombineCourseExtensionLength = 10
 AIDriveStrategyUnloadCombine.targetDistanceBehindChopper = 1
+-- below this speed (km/h) Giants stops the vehicle instead of crawling
+AIDriveStrategyUnloadCombine.minMovingSpeed = 2
+-- when at most this far (m) ahead of a moving harvester's pipe, fall back at minMovingSpeed instead of stopping
+AIDriveStrategyUnloadCombine.maxDistanceToFallBackMoving = 5
 
 -- Developer hack: to check the class of an object one should use the is_a() defined in CpObject.lua.
 -- However, when we reload classes on the fly during the development, the is_a() calls in other modules still
@@ -639,11 +643,16 @@ function AIDriveStrategyUnloadCombine:driveBesideCombine()
     local factor = strategy:isDischarging() and 0.75 or 2
     local combineSpeed = self.combineToUnload.lastSpeedReal * 3600
     local speed = combineSpeed + CpMathUtil.clamp(dz * factor, -10, 15)
-    if dz > 0 and speed < 2 then
-        -- Giants does not like speeds under 2, it just stops. So if we calculated a small speed
-        -- like when the combine is stopped, but not there yet, make sure we set a speed which
-        -- actually keeps the unloader moving, otherwise we will never get there.
-        speed = 2
+    local minSpeed = AIDriveStrategyUnloadCombine.minMovingSpeed
+    if speed < minSpeed then
+        if dz > 0 then
+            -- not there yet (combine stopped or slow), keep moving or we never get there
+            speed = minSpeed
+        elseif combineSpeed > minSpeed and dz > -AIDriveStrategyUnloadCombine.maxDistanceToFallBackMoving then
+            -- slightly ahead of a moving harvester: a stop and restart lags enough for the pipe to overrun the
+            -- trailer, and a tankless harvester stops when it does
+            speed = minSpeed
+        end
     end
     -- slow down while the pipe is unfolding to avoid crashing onto it
     if strategy:isPipeMoving() then
