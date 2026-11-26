@@ -83,14 +83,17 @@ function AIDriveStrategyDriveToFieldWorkStart:start(course, startIx, jobParamete
     local x, _, z = course:getWaypointPosition(startIx)
     self.startPosition = {x = x, z = z}
     local distance = course:getDistanceBetweenVehicleAndWaypoint(self.vehicle, startIx)
-    if distance < AIDriveStrategyDriveToFieldWorkStart.minDistanceToDrive then
+    -- fieldwork drives straight to a close start, through whatever is in between when off its field
+    local isOnStartField = CpFieldUtil.isNodeOnField(self.vehicle:getAIDirectionNode(),
+            CpFieldUtil.getFieldIdAtWorldPosition(x, z))
+    if distance < AIDriveStrategyDriveToFieldWorkStart.minDistanceToDrive and isOnStartField then
         self:debug('Closer than %.0f m to start waypoint (%d), start fieldwork directly',
                 AIDriveStrategyDriveToFieldWorkStart.minDistanceToDrive, startIx)
         self.state = self.states.WORK_START_REACHED
         self.job:setStartPosition(self.startPosition)
         self:setCurrentTaskFinished()
     else
-        self:debug('Start driving to work start waypoint')
+        self:debug('Start driving to work start waypoint %.1f m away (on its field: %s)', distance, tostring(isOnStartField))
         local implement = AIUtil.getImplementWithSpecialization(self.vehicle, Cutter)
         if self.settings.foldImplementAtEnd:getValue() then
             self.vehicle:prepareForAIDriving()
