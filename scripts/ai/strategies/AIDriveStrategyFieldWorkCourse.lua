@@ -508,6 +508,7 @@ function AIDriveStrategyFieldWorkCourse:startAlignmentTurn(fieldWorkCourse, star
                 self:getWorkWidth(), fm, bm, self:getTurnEndSideOffset(false), self:getTurnEndForwardOffset())
         self.workStarter = StartRowOnly(self.vehicle, self, self.ppc, self.turnContext, alignmentCourse)
         self.state = self.states.DRIVING_TO_WORK_START_WAYPOINT
+        self.proximityController:registerBlockingObjectListener(self, AIDriveStrategyFieldWorkCourse.onBlockingObjectToRowStart)
         self:startCourse(self.workStarter:getCourse(), 1)
     else
         self:debug('Could not create alignment course to first up/down row waypoint, continue without it')
@@ -681,6 +682,7 @@ end
 function AIDriveStrategyFieldWorkCourse:startCourseToWorkStart(course)
     self.workStarter = StartRowOnly(self.vehicle, self, self.ppc, self.turnContext, course)
     self.state = self.states.DRIVING_TO_WORK_START_WAYPOINT
+    self.proximityController:registerBlockingObjectListener(self, AIDriveStrategyFieldWorkCourse.onBlockingObjectToRowStart)
     self:raiseImplements()
     self.ppc:setShortLookaheadDistance()
     self:startCourse(self.workStarter:getCourse(), 1)
@@ -703,10 +705,27 @@ function AIDriveStrategyFieldWorkCourse:onBlockingVehicle(vehicle, isBack)
     self:onBlockedInTurnByVehicle(vehicle, isBack)
 end
 
+--- StartRowOnly, unlike the other turns, does not listen for blocks. Recover as in a turn: back up, plan to the
+--- row start with clearance and lower the implements there.
+function AIDriveStrategyFieldWorkCourse:onBlockingObjectToRowStart(isBack)
+    if self.state ~= self.states.DRIVING_TO_WORK_START_WAYPOINT then
+        return
+    end
+    self:debug('Blocked by an object on the way to the row start, recovering')
+    -- StartRowOnly may have started lowering already
+    self:raiseImplements()
+    self:startRecoveryTurn(isBack and 0 or self.turningRadius)
+end
+
 --- A vehicle not driven by a CP unloader (AutoDrive, parked, player, detached implement) won't move for us.
 ---@param isBack boolean the vehicle is behind us
 function AIDriveStrategyFieldWorkCourse:onBlockedInTurnByVehicle(vehicle, isBack)
-    if not self:isTurning() or not self.aiTurn then
+    if self.state == self.states.DRIVING_TO_WORK_START_WAYPOINT then
+        self:debug('%s does not yield, recovering the drive to the row start', CpUtil.getName(vehicle))
+        self:raiseImplements()
+        self:startRecoveryTurn(isBack and 0 or self.turningRadius, 0, true)
+        return
+    elseif not self:isTurning() or not self.aiTurn then
         return
     end
     if isBack and self.aiTurn:isEndingTurn() then
