@@ -36,6 +36,10 @@ AIDriveStrategyFieldWorkCourse.myStates = {
 }
 
 AIDriveStrategyFieldWorkCourse.normalFillLevelFullPercentage = 99.5
+-- recoveries from an object blocking the work before the job stops, counted until the rig gets past the last target
+AIDriveStrategyFieldWorkCourse.maxWorkingRecoveries = 2
+-- how far along the course to look for room to continue the work past an object
+AIDriveStrategyFieldWorkCourse.maxWorkingRecoverySkip = 60
 
 function AIDriveStrategyFieldWorkCourse:init(task, job)
     AIDriveStrategyCourse.init(self, task, job)
@@ -188,6 +192,8 @@ function AIDriveStrategyFieldWorkCourse:getDriveData(dt, vX, vY, vZ)
         if self:getCanContinueWork() then
             self:debug('all tools ready, start working')
             self.state = self.states.WORKING
+            -- a turn takes over the single object listener and clears it when done
+            self.proximityController:registerBlockingObjectListener(self, AIDriveStrategyFieldWorkCourse.onBlockingObject)
         else
             self:debugSparse('waiting for all tools to lower')
         end
@@ -508,7 +514,7 @@ function AIDriveStrategyFieldWorkCourse:startAlignmentTurn(fieldWorkCourse, star
                 self:getWorkWidth(), fm, bm, self:getTurnEndSideOffset(false), self:getTurnEndForwardOffset())
         self.workStarter = StartRowOnly(self.vehicle, self, self.ppc, self.turnContext, alignmentCourse)
         self.state = self.states.DRIVING_TO_WORK_START_WAYPOINT
-        self.proximityController:registerBlockingObjectListener(self, AIDriveStrategyFieldWorkCourse.onBlockingObjectToRowStart)
+        self.proximityController:registerBlockingObjectListener(self, AIDriveStrategyFieldWorkCourse.onBlockingObject)
         self:startCourse(self.workStarter:getCourse(), 1)
     else
         self:debug('Could not create alignment course to first up/down row waypoint, continue without it')
@@ -682,7 +688,7 @@ end
 function AIDriveStrategyFieldWorkCourse:startCourseToWorkStart(course)
     self.workStarter = StartRowOnly(self.vehicle, self, self.ppc, self.turnContext, course)
     self.state = self.states.DRIVING_TO_WORK_START_WAYPOINT
-    self.proximityController:registerBlockingObjectListener(self, AIDriveStrategyFieldWorkCourse.onBlockingObjectToRowStart)
+    self.proximityController:registerBlockingObjectListener(self, AIDriveStrategyFieldWorkCourse.onBlockingObject)
     self:raiseImplements()
     self.ppc:setShortLookaheadDistance()
     self:startCourse(self.workStarter:getCourse(), 1)
@@ -705,16 +711,60 @@ function AIDriveStrategyFieldWorkCourse:onBlockingVehicle(vehicle, isBack)
     self:onBlockedInTurnByVehicle(vehicle, isBack)
 end
 
---- StartRowOnly, unlike the other turns, does not listen for blocks. Recover as in a turn: back up, plan to the
+--- Object blocks outside turns (turns register their own listener). Recover as in a turn: back up, plan to the
 --- row start with clearance and lower the implements there.
-function AIDriveStrategyFieldWorkCourse:onBlockingObjectToRowStart(isBack)
-    if self.state ~= self.states.DRIVING_TO_WORK_START_WAYPOINT then
+function AIDriveStrategyFieldWorkCourse:onBlockingObject(isBack)
+    if self.state == self.states.DRIVING_TO_WORK_START_WAYPOINT then
+        self:debug('Blocked by an object on the way to the row start, recovering')
+        -- StartRowOnly may have started lowering already
+        self:raiseImplements()
+        self:startRecoveryTurn(isBack and 0 or self.turningRadius)
+    elseif self.state == self.states.WORKING and not isBack then
+        self:recoverBlockedWork()
+    end
+end
+
+--- Skip the blocked part of the course: continue at the first waypoint past the object with room for the rig,
+--- leaving the bit around the object unworked.
+function AIDriveStrategyFieldWorkCourse:recoverBlockedWork()
+    local ix = self.ppc:getCurrentWaypointIx()
+    if self.workingRecoveryTargetIx and ix <= self.workingRecoveryTargetIx then
+        self.workingRecoveries = self.workingRecoveries + 1
+    else
+        self.workingRecoveries = 1
+    end
+    local targetIx = self.workingRecoveries <= self.maxWorkingRecoveries and self:findWorkingRecoveryTargetIx(ix)
+    if not targetIx then
+        CpUtil.infoVehicle(self.vehicle, 'Blocked by an object at waypoint %d, no way past it after %d recoveries, stopping',
+                ix, self.workingRecoveries - 1)
+        self.vehicle:stopCurrentAIJob(AIMessageCpErrorNoPathFound.new())
         return
     end
-    self:debug('Blocked by an object on the way to the row start, recovering')
-    -- StartRowOnly may have started lowering already
+    self:debug('Blocked by an object while working at waypoint %d, continuing at waypoint %d (recovery %d)',
+            ix, targetIx, self.workingRecoveries)
+    self.workingRecoveryTargetIx = targetIx
+    local fm, bm = self:getFrontAndBackMarkers()
+    self.turnContext = RowStartOrFinishContext(self.vehicle, self.fieldWorkCourse, targetIx, targetIx, self.turnNodes,
+            self:getWorkWidth(), fm, bm, self:getTurnEndSideOffset(false), self:getTurnEndForwardOffset())
     self:raiseImplements()
-    self:startRecoveryTurn(isBack and 0 or self.turningRadius)
+    self:startRecoveryTurn(self.turningRadius)
+end
+
+---@return number|nil first waypoint from ix far enough for the rig to clear what stopped it, with room to stand
+function AIDriveStrategyFieldWorkCourse:findWorkingRecoveryTargetIx(ix)
+    local course = self.fieldWorkCourse
+    local minDistance = AIUtil.getVehicleAndImplementsTotalLength(self.vehicle) + ProximityController.stopThresholdNormal
+    local constraints = PathfinderConstraints(PathfinderContext(self.vehicle))
+    for i = ix, course:getNumberOfWaypoints() do
+        if course:getDistanceBetweenWaypoints(ix, i) > self.maxWorkingRecoverySkip then
+            break
+        end
+        if not course:isReverseAt(i) and not course:isOnConnectingPath(i) and
+                course:getDistanceBetweenVehicleAndWaypoint(self.vehicle, i) >= minDistance and
+                PathfinderUtil.isGoalValid(PathfinderUtil.getWaypointAsState3D(course:getWaypoint(i), 0, 0), constraints) then
+            return i
+        end
+    end
 end
 
 --- A vehicle not driven by a CP unloader (AutoDrive, parked, player, detached implement) won't move for us.
