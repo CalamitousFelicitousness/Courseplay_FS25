@@ -880,8 +880,9 @@ function RecoveryTurn:onBlockedByVehicle(isBack)
 end
 
 function RecoveryTurn:onBlocked()
-    if self.blockedByVehicle and self.state == self.states.REVERSING_AFTER_BLOCKED then
-        self:debug('Blocked while backing up away from a vehicle, try the turn from here')
+    if self.state == self.states.REVERSING_AFTER_BLOCKED then
+        -- backing up again from the same spot hits the same thing, like a bale the baler just dropped
+        self:debug('Blocked while backing up, try the turn from here')
         self:generatePathfinderTurn(false, self:getClearance())
         return
     end
