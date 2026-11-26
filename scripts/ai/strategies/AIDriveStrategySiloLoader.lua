@@ -217,7 +217,7 @@ function AIDriveStrategySiloLoader:getDriveData(dt, vX, vY, vZ)
     ----------------------------------------------------------------
     if not moveForwards then
         local maxSpeed
-        gx, gz, maxSpeed = self:getReverseDriveData()
+        gx, gz, maxSpeed, moveForwards = self:getReverseDriveData()
         self:setMaxSpeed(maxSpeed)
     else
         gx, _, gz = self.ppc:getGoalPointPosition()

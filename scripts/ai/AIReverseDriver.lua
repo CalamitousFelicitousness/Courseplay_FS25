@@ -39,12 +39,24 @@ papers referenced below.
 ---@class AIReverseDriver
 AIReverseDriver = CpObject()
 
+-- The controller never asks for more than 35 degrees, past this the implement can't be straightened in reverse
+AIReverseDriver.jackknifeAngle = math.rad(65)
+AIReverseDriver.jackknifeTimeMs = 1500
+-- pull forward until the implement is within this angle, or for at most this distance
+AIReverseDriver.straightenedAngle = math.rad(15)
+AIReverseDriver.maxStraighteningDistance = 20
+-- per course, after this many the course can't be reversed with this implement
+AIReverseDriver.maxStraighteningAttempts = 3
+
 ---@param course Course
 function AIReverseDriver:init(vehicle, ppc)
     self.vehicle = vehicle
     self.settings = vehicle:getCpSettings()
     ---@type PurePursuitController
     self.ppc = ppc
+    self.jackknifed = CpDelayedBoolean()
+    self.straightening = false
+    self.straighteningAttempts = 0
     -- the main implement (towed) or trailer we are controlling
     self.reversingImplement = AIUtil.getFirstReversingImplementWithWheels(self.vehicle)
     if self.reversingImplement then
@@ -62,6 +74,9 @@ function AIReverseDriver:debug(...)
     CpUtil.debugVehicle(CpDebug.DBG_REVERSE, self.vehicle, ...)
 end
 
+--- Drive data while the PPC follows a reverse course with a towed implement. When the implement jackknifes,
+--- pulls forward (moveForwards true) to straighten it before reversing again.
+---@return number|nil, number|nil, boolean, number gx, gz, moveForwards, maxSpeed; nil if the PPC can reverse alone
 function AIReverseDriver:getDriveData()
     if self.reversingImplement == nil then
         -- no wheeled implement, simple reversing the PPC can handle by itself
@@ -89,6 +104,18 @@ function AIReverseDriver:getDriveData()
         tractorNode = self.vehicle.spec_articulatedAxis.rotationNode
     else
         tractorNode = self.vehicle:getAIDirectionNode()
+    end
+
+    local hitchAngle = self:getHitchAngle(tractorNode, trailerNode)
+    if not self.straightening and not self.gaveUpStraightening and
+            self.jackknifed:get(math.abs(hitchAngle) > self.jackknifeAngle, self.jackknifeTimeMs) then
+        self:startStraightening(hitchAngle)
+    end
+    if self.straightening then
+        local gx, gz, moveForwards, maxSpeed = self:straighten(hitchAngle)
+        if gx then
+            return gx, gz, moveForwards, maxSpeed
+        end
     end
 
     local lx, lz, angleDiff
@@ -147,6 +174,52 @@ function AIReverseDriver:getDriveData()
     -- AIDriveStrategy wants a global position to drive to (which it later converts to local, but whatever...)
     local gx, _, gz = localToWorld(self.vehicle:getAIDirectionNode(), lx, 0, lz)
     return gx, gz, false, self.settings.reverseSpeed:getValue()
+end
+
+---@return number, number angle between the tractor and the implement (0 when aligned), implement heading
+function AIReverseDriver:getHitchAngle(tractorNode, trailerNode)
+    local dx, _, dz = localDirectionToWorld(trailerNode, 0, 0, -1)
+    local trailerAngle = MathUtil.getYRotationFromDirection(dx, dz)
+    dx, _, dz = localDirectionToWorld(tractorNode, 0, 0, -1)
+    local tractorAngle = MathUtil.getYRotationFromDirection(dx, dz)
+    return CpMathUtil.getDeltaAngle(tractorAngle, trailerAngle), trailerAngle
+end
+
+function AIReverseDriver:startStraightening(hitchAngle)
+    local course = self.ppc:getCourse()
+    if course ~= self.straighteningCourse then
+        self.straighteningCourse = course
+        self.straighteningAttempts = 0
+    end
+    self.straighteningAttempts = self.straighteningAttempts + 1
+    if self.straighteningAttempts > self.maxStraighteningAttempts then
+        CpUtil.infoVehicle(self.vehicle, 'Implement jackknifed in reverse (hitch angle %.0f) %d times on this course, giving up',
+                math.deg(hitchAngle), self.maxStraighteningAttempts)
+        self.gaveUpStraightening = true
+        self.vehicle:stopCurrentAIJob(AIMessageCpError.new())
+        return
+    end
+    self:debug('Implement jackknifed (hitch angle %.0f), pulling forward to straighten it, attempt %d',
+            math.deg(hitchAngle), self.straighteningAttempts)
+    self.straightening = true
+    local x, _, z = getWorldTranslation(self.vehicle:getAIDirectionNode())
+    self.straighteningStartX, self.straighteningStartZ = x, z
+    self.jackknifed:reset()
+end
+
+--- Drive straight forward, the implement follows and lines up behind the tractor.
+---@return number|nil, number|nil, boolean, number gx, gz, moveForwards, maxSpeed; nil when done straightening
+function AIReverseDriver:straighten(hitchAngle)
+    local directionNode = self.vehicle:getAIDirectionNode()
+    local x, _, z = getWorldTranslation(directionNode)
+    local distance = MathUtil.vector2Length(x - self.straighteningStartX, z - self.straighteningStartZ)
+    if math.abs(hitchAngle) < self.straightenedAngle or distance > self.maxStraighteningDistance then
+        self:debug('Straightened to hitch angle %.0f after %.1f m, reversing again', math.deg(hitchAngle), distance)
+        self.straightening = false
+        return nil
+    end
+    local gx, _, gz = localToWorld(directionNode, 0, 0, self.ppc:getLookaheadDistance())
+    return gx, gz, true, self.settings.reverseSpeed:getValue()
 end
 
 function AIReverseDriver:getLocalYRotationToPoint(node, x, y, z, direction)
@@ -221,19 +294,11 @@ function AIReverseDriver:calculateErrors(tractorNode, trailerNode)
     -- the path direction
     local referencePathAngle = self.ppc:getCurrentWaypointYRotation()
 
-    local dx, _, dz = localDirectionToWorld(trailerNode, 0, 0, -1)
-    local trailerAngle = MathUtil.getYRotationFromDirection(dx, dz)
-
+    local currentHitchAngle, trailerAngle = self:getHitchAngle(tractorNode, trailerNode)
     local orientationError = CpMathUtil.getDeltaAngle(trailerAngle, referencePathAngle)
 
     -- The curvature (1/r) error is between the curvature of the path and the curvature of the tractor-trailer.
     -- This is really needed only when we are trying to follow a curved path in reverse
-    local _, tractorAngle, _ = getWorldRotation(tractorNode)
-    dx, _, dz = localDirectionToWorld(tractorNode, 0, 0, -1)
-    tractorAngle = MathUtil.getYRotationFromDirection(dx, dz)
-
-    local currentHitchAngle = CpMathUtil.getDeltaAngle(tractorAngle, trailerAngle)
-
     local curvature = (2 * math.sin(currentHitchAngle / 2)) / calcDistanceFrom(tractorNode, trailerNode)
     local currentWp = self.ppc:getCurrentWaypoint()
     local curvatureError = currentWp.curvature - curvature

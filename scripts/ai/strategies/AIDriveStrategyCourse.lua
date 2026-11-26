@@ -574,14 +574,16 @@ function AIDriveStrategyCourse:getDriveData(dt, vX, vY, vZ)
     return gx, gz, moveForwards, self.maxSpeed, 100
 end
 
+---@return number, number, number, boolean gx, gz, maxSpeed, moveForwards (true while straightening a jackknifed implement)
 function AIDriveStrategyCourse:getReverseDriveData()
-    local gx, gz, _, maxSpeed = self.reverser:getDriveData()
+    local gx, gz, moveForwards, maxSpeed = self.reverser:getDriveData()
     if not gx then
         -- simple reverse (not towing anything), just use PPC
         gx, _, gz = self.ppc:getGoalPointPosition()
         maxSpeed = self.settings.reverseSpeed:getValue()
+        moveForwards = false
     end
-    return gx, gz, maxSpeed
+    return gx, gz, maxSpeed, moveForwards
 end
 
 -----------------------------------------------------------------------------------------------------------------------

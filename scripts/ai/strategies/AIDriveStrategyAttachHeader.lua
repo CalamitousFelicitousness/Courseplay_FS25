@@ -134,7 +134,7 @@ function AIDriveStrategyAttachHeader:getDriveData(dt, vX, vY, vZ)
     local gx, gz
     if not moveForwards then
         local maxSpeed
-        gx, gz, maxSpeed = self:getReverseDriveData()
+        gx, gz, maxSpeed, moveForwards = self:getReverseDriveData()
         self:setMaxSpeed(maxSpeed)
     else
         gx, _, gz = self.ppc:getGoalPointPosition()

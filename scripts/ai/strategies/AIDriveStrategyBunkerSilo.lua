@@ -215,13 +215,12 @@ function AIDriveStrategyBunkerSilo:getDriveData(dt, vX, vY, vZ)
     local gx, gz, maxSpeed
 
     if not moveForwards then
-        gx, gz, maxSpeed = self:getReverseDriveData()
+        gx, gz, maxSpeed, moveForwards = self:getReverseDriveData()
        -- self:setMaxSpeed(maxSpeed)
     else
         gx, _, gz = self.ppc:getGoalPointPosition()
     end
 
-    local moveForwards = not self.ppc:isReversing()
     self:updateLowFrequencyImplementControllers()
     self:drive(dt)
     AIDriveStrategyFieldWorkCourse.setAITarget(self)
