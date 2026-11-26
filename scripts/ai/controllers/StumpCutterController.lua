@@ -7,7 +7,7 @@ function StumpCutterController:init(vehicle, implement)
     ImplementController.init(self, vehicle, implement)
     self.stumpCutterSpec = self.implement.spec_stumpCutter
 	self.attacherSpec = self.implement.spec_attachable
-	if not self.attacherSpec.controlledAction ~= nil then 
+	if self.attacherSpec.controlledAction == nil then
 		--- Giants doesn't register these, so while CP is running we register them.
 		self.controlledAction = vehicle.actionController:registerAction("lower", InputAction.LOWER_IMPLEMENT, 2)
 		self.controlledAction:setCallback(implement, Attachable.actionControllerLowerImplementEvent)

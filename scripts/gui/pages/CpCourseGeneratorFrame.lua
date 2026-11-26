@@ -751,8 +751,8 @@ function CpCourseGeneratorFrame:onClickHotspot(element, hotspot)
 		return 
 	end 
 	if self.isPickingRotation then 
-		self:executePickingCallback(true, worldX, worldZ)
-		self:executePickingCallback(true, math.atan2(hotspot.worldX - self.pickingRotationOrigin[0], hotspot.worldZ - self.pickingRotationOrigin[1]))
+		local angle = math.atan2(hotspot.worldX - self.pickingRotationOrigin[1], hotspot.worldZ - self.pickingRotationOrigin[2])
+		self:executePickingCallback(true, angle)
 		return
 	end
 	if self.mode == self.AI_MODE_DRAW_CUSTOM_FIELD then 

@@ -775,13 +775,6 @@ function PathfinderUtil.showNodes(pathfinder)
     if PathfinderUtil.helperNode then
         DebugUtil.drawDebugNode(PathfinderUtil.helperNode, 'Pathfinder')
     end
-    if myCollisionData then
-        for i = 1, 4 do
-            local cp = myCollisionData.corners[i]
-            local pp = myCollisionData.corners[i > 1 and i - 1 or 4]
-            DebugUtil.drawDebugLine(cp.x, cp.y + 0.4, cp.z, pp.x, pp.y + 0.4, pp.z, 1, 1, 0)
-        end
-    end
     if PathfinderUtil.vehicleCollisionData then
         for _, collisionData in pairs(PathfinderUtil.vehicleCollisionData) do
             for i = 1, 4 do

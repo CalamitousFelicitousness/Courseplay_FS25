@@ -342,7 +342,7 @@ end
 -----------------------------------------------------------------------------------------------------------------------
 function AIDriveStrategyFieldWorkCourse:onWaypointChange(ix, course)
     self:calculateTightTurnOffset()
-    if not self.state ~= self.states.TURNING
+    if self.state ~= self.states.TURNING
             and self.course:isTurnStartAtIx(ix) then
         if self.state == self.states.INITIAL or self.state == self.states.PREPARING then
             self:debug('Waypoint change (%d) to turn start right after starting work, lowering implements.', ix)

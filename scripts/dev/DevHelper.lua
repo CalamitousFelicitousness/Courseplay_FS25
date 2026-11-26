@@ -169,7 +169,7 @@ function DevHelper:keyEvent(unicode, sym, modifier, isDown)
             setTranslation(self.goalNode, x, y, z);
             setRotation(self.goalNode, 0, yRot, 0);
         else
-            self.goalNode = courseplay.createNode('devhelper', x, z, yRot)
+            self.goalNode = CpUtil.createNode('devhelper', x, z, yRot)
         end
 
         self:debug('Goal %s', tostring(self.goal))

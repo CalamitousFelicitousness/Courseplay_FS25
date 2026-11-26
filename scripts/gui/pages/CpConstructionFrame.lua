@@ -368,7 +368,7 @@ function CpConstructionFrame:updateActionEvents(brush)
 			end
 			table.insert(self.brushEvents, id)
 			self.brushEventsByType[self.BRUSH_EVENT_TYPES.SECONDARY_BUTTON] = id
-			g_inputBinding:setActionEventTextPriority(v86, GS_PRIO_VERY_HIGH)
+			g_inputBinding:setActionEventTextPriority(id, GS_PRIO_VERY_HIGH)
 		end
 		if brush.supportsTertiaryButton then
 			local _, id = g_inputBinding:registerActionEvent(InputAction.CONSTRUCTION_ACTION_TERTIARY, self, function(self, action, inputValue)

@@ -57,25 +57,6 @@ local function mod2pi( theta )
     return theta - twoPi * floor(theta / twoPi)
 end
 
-function dubins_path(path, q0, q1, rho, pathType)
-    local errcode
-    local ir = dubins_intermediate_results(q0, q1, rho)
-    if ir then
-        local params = {}
-        errcode = DubinsSolver.PathTypeFunctions[pathType](ir, params)
-        if errcode == EDUBOK then
-            path.param[1] = params[1]
-            path.param[2] = params[2]
-            path.param[3] = params[3]
-            path.qi.x = q0.x
-            path.qi.y = q0.y
-            path.qi.t = q0.t
-            path.rho = rho
-            path.type = pathType
-        end
-    end
-end
-
 function dubins_path_length(path)
     local length = 0
     length = length + path.param[1]

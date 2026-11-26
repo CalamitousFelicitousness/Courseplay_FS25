@@ -51,7 +51,7 @@ function Transform:setRotation(rot)
 end
 
 function Transform:getRotation()
-    return transform.rotation:heading()
+    return self.rotation:heading()
 end
 
 ---@param transform : Transform

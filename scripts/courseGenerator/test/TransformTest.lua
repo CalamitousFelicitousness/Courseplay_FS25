@@ -124,4 +124,13 @@ function testTransform()
     lu.assertAlmostEquals(x, 13)
     lu.assertAlmostEquals(y, 12)
 end
+
+function testGetRotation()
+    local t = Transform('test')
+    t:setRotation(math.pi / 2)
+    lu.assertAlmostEquals(t:getRotation(), math.pi / 2)
+    t:setRotation(-math.pi / 4)
+    lu.assertAlmostEquals(t:getRotation(), -math.pi / 4)
+end
+
 os.exit(lu.LuaUnit.run())

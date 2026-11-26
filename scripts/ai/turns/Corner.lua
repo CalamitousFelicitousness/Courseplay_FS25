@@ -193,7 +193,7 @@ function Corner:drawDebug()
 		if self.cornerNode then
 			cx, cy, cz = localToWorld(self.cornerNode, 0, 0, 0)
 			nx, ny, nz = localToWorld(self.cornerNode, 0, 0, 3)
-			cpDebug:drawPoint(cx, cy + 6, cz, 0, 0, 70)
+			drawDebugPoint(cx, cy + 6, cz, 0, 0, 1, 1)
 			DebugUtil.drawDebugLine(cx, cy + 6, cz, 0, 0, 30, nx, ny + 6, nz)
 			nx, ny, nz = localToWorld(self.cornerStartNode, 0, 0, 3)
 			DebugUtil.drawDebugLine(cx, cy + 6, cz, 0, 30, 0, nx, ny + 6, nz)

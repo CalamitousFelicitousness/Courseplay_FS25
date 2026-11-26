@@ -1073,10 +1073,6 @@ function AIDriveStrategyUnloadCombine:getCourseToAlignTo(vehicle, offset)
     return tempCourse
 end
 
-function AIDriveStrategyUnloadCombine:getPipesBaseNode(combine)
-    return g_combineUnloadManager:getPipesBaseNode(combine)
-end
-
 function AIDriveStrategyUnloadCombine:getCombineIsTurning()
     return self.combineToUnload:getCpDriveStrategy() and self.combineToUnload:getCpDriveStrategy():isTurning()
 end
