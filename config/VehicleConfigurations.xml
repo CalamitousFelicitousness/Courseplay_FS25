@@ -254,6 +254,7 @@ You can define the following custom settings:
     <Vehicle name="epd540E.xml"
              closePipeAfterUnload = "true"
              disablePocket = "true"
+             unloadOffsetX = "3.6"
     />
 
     <!--vehicles\gregoire-->
