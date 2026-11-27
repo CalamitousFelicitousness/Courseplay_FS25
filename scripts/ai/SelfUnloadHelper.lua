@@ -179,8 +179,8 @@ function SelfUnloadHelper:isInvalidAutoDriveTarget(myVehicle, otherVehicle)
 end
 
 
---- Gets fill nodes of all fill units.
----@return table[]|nil Fill root nodes found 
+--- Gets the aim node of each fill unit: its auto-aim target (moves front to back while filling), else its fill root.
+---@return table[]|nil Fill root nodes found
 ---@return number Number of nodes found
 function SelfUnloadHelper:getTrailersTargetNodes(vehicleWithTrailers)
     local targetNodes = {}
@@ -191,7 +191,7 @@ function SelfUnloadHelper:getTrailersTargetNodes(vehicleWithTrailers)
     end
     for _, trailer in pairs(trailers) do 
         for ix, _ in pairs(trailer:getFillUnits()) do 
-            local node = trailer:getFillUnitExactFillRootNode(ix)
+            local node = trailer:getFillUnitAutoAimTargetNode(ix) or trailer:getFillUnitExactFillRootNode(ix)
             local _, _, trailerOffset = localToLocal(node, trailer.rootNode, 0, 0, 0)
             local _, _, vehicleOffset = localToLocal(vehicleWithTrailers.rootNode, trailer.rootNode, 0, 0, 0)
             if node then 
