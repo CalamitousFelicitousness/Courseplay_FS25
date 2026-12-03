@@ -28,6 +28,10 @@
     <text name="CP_error_no_heap_found" text="Keinen Haufen gefunden."/>
     <text name="CP_error_no_unload_trigger_found" text="Keinen Abladepunkt gefunden."/>
     <text name="CP_error_unload_target_to_far_away_from_silo" text="Ausgewählter Abladepunkt ist zu weit vom Silo entfernt."/>
+    <text name="CP_error_autoDrive_noDestination" text="Wähle ein Ziel für '%s'."/>
+    <text name="CP_error_autoDrive_destinationNotFound" text="AutoDrive-Ziel '%s' nicht gefunden."/>
+    <text name="CP_error_autoDrive_giantsUnload" text="Abladen mit AutoDrive und der Giants Ablader schließen sich aus."/>
+    <text name="CP_error_autoDrive_returnTooFarFromField" text="AutoDrive-Start- und Rückkehrpunkt ist zu weit vom Feld entfernt."/>
     <!---->
     <!--AI job parameters-->
     <!---->
@@ -99,6 +103,21 @@
     <text name="CP_siloLoaderJobParameters_subTitle_unloading" text="Abladen in:"/>
     <text name="CP_siloLoaderJobParameters_unloadAt_trailer" text="Anhänger"/>
     <text name="CP_siloLoaderJobParameters_unloadAt_unloadTrigger" text="Abladestation"/>
+    <!---->
+    <!--AutoDrive job parameters-->
+    <!---->
+    <text name="CP_autoDrive_handover_title" text="AutoDrive wenn leer oder voll:"/>
+    <text name="CP_autoDrive_handoverFull_title" text="AutoDrive wenn voll:"/>
+    <text name="CP_autoDrive_handover_off" text="AutoDrive-HUD verwenden"/>
+    <text name="CP_autoDrive_handover_refill" text="Mit AutoDrive befüllen"/>
+    <text name="CP_autoDrive_handover_unload" text="Mit AutoDrive abladen"/>
+    <text name="CP_autoDrive_target_title" text="AutoDrive befüllen oder abladen bei:"/>
+    <text name="CP_autoDrive_unloadTarget_title" text="AutoDrive abladen bei:"/>
+    <text name="CP_autoDrive_return_title" text="AutoDrive Start- und Rückkehrpunkt:"/>
+    <text name="CP_autoDrive_park_title" text="AutoDrive nach Abschluss parken bei:"/>
+    <text name="CP_autoDrive_hud_refill" text="AD befüllen: %s"/>
+    <text name="CP_autoDrive_hud_unload" text="AD abladen: %s"/>
+    <text name="CP_autoDrive_hud_park" text="AD parken: %s"/>
     <!---->
     <!--AI jobs-->
     <!---->

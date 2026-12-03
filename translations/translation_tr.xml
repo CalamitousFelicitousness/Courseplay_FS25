@@ -28,6 +28,10 @@
     <text name="CP_error_no_heap_found" text="Yığın bulunamadı."/>
     <text name="CP_error_no_unload_trigger_found" text="Boşaltma noktası bulunamadı."/>
     <text name="CP_error_unload_target_to_far_away_from_silo" text="Seçilen boşaltma noktası silodan çok uzakta."/>
+    <text name="CP_error_autoDrive_noDestination" text="Select an AutoDrive destination for '%s'."/>
+    <text name="CP_error_autoDrive_destinationNotFound" text="AutoDrive destination '%s' not found."/>
+    <text name="CP_error_autoDrive_giantsUnload" text="Unloading with AutoDrive can't be combined with the Giants unloader."/>
+    <text name="CP_error_autoDrive_returnTooFarFromField" text="AutoDrive start and return point too far away from the field."/>
     <!---->
     <!--AI job parameters-->
     <!---->
@@ -99,6 +103,21 @@
     <text name="CP_siloLoaderJobParameters_subTitle_unloading" text="şuraya boşalt:"/>
     <text name="CP_siloLoaderJobParameters_unloadAt_trailer" text="Römork"/>
     <text name="CP_siloLoaderJobParameters_unloadAt_unloadTrigger" text="boşaltma istasyonu"/>
+    <!---->
+    <!--AutoDrive job parameters-->
+    <!---->
+    <text name="CP_autoDrive_handover_title" text="When empty or full:"/>
+    <text name="CP_autoDrive_handoverFull_title" text="When full:"/>
+    <text name="CP_autoDrive_handover_off" text="Use AutoDrive HUD"/>
+    <text name="CP_autoDrive_handover_refill" text="Refill with AutoDrive"/>
+    <text name="CP_autoDrive_handover_unload" text="Unload with AutoDrive"/>
+    <text name="CP_autoDrive_target_title" text="Refill or unload at:"/>
+    <text name="CP_autoDrive_unloadTarget_title" text="Unload at:"/>
+    <text name="CP_autoDrive_return_title" text="Return to:"/>
+    <text name="CP_autoDrive_park_title" text="Park when finished at:"/>
+    <text name="CP_autoDrive_hud_refill" text="AD refill: %s"/>
+    <text name="CP_autoDrive_hud_unload" text="AD unload: %s"/>
+    <text name="CP_autoDrive_hud_park" text="AD park: %s"/>
     <!---->
     <!--AI jobs-->
     <!---->
