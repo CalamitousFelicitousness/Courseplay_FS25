@@ -401,7 +401,7 @@ function AIDriveStrategyFindBales:onPathfindingFinished(controller,
         if success then
             --- Append a straight alignment segment
             local x, _, z = course:getWaypointPosition(course:getNumberOfWaypoints())
-            local dx, _, dz = localToWorld(self.invertedStartPositionMarkerNode, self.invertedGoalPositionOffset, 0, 0)
+            local dx, _, dz = localToWorld(self.invertedStartPositionMarkerNode, self.goalPositionOffsetX, 0, 0)
 
             course:append(Course.createFromTwoWorldPositions(self.vehicle, x, z, dx, dz,
                     0, 0, 0, 3, false))
@@ -459,7 +459,7 @@ function AIDriveStrategyFindBales:startPathfindingToStartMarker()
     local context = PathfinderContext(self.vehicle):objectsToIgnore(self:getBalesToIgnore())
     context:allowReverse(false):maxFruitPercent(self.settings.avoidFruit:getValue() and 10 or math.huge)
     self.pathfinderController:findPathToNode(context, self.invertedStartPositionMarkerNode,
-            self.invertedGoalPositionOffset, -1.5 * AIUtil.getLength(self.vehicle), 2)
+            self.goalPositionOffsetX, -1.5 * AIUtil.getLength(self.vehicle), 2)
 end
 
 function AIDriveStrategyFindBales:onPathfindingObstacleAtStart(controller, lastContext, maxDistance, trailerCollisionsOnly)
@@ -616,16 +616,26 @@ function AIDriveStrategyFindBales:isPositionOk()
     if CpMathUtil.isPointInPolygon(self.vehicle:cpGetFieldPolygon(), x, z) or
             CpMathUtil.isWithinDistanceToPolygon(self.vehicle:cpGetFieldPolygon(), x, z, AIDriveStrategyFindBales.minStartDistanceToField) then
         -- now check the start position
-        x, z = self.jobParameters.startPosition:getPosition()
-        local angle = self.jobParameters.startPosition:getAngle()
+        local isAutoDriveUnload, angle
+        isAutoDriveUnload, x, z, angle = CpAutoDrive.getUnloadHandoverPosition(self.jobParameters)
+        if isAutoDriveUnload then
+            self:debug("AutoDrive unloads, goal position at the end is its start and return point %s.",
+                    self.jobParameters.adReturn:getValue())
+            self.goalPositionOffsetX = 0
+        else
+            x, z = self.jobParameters.startPosition:getPosition()
+            angle = self.jobParameters.startPosition:getAngle()
+            --- Goal position marker set in the ai menu rotated by 180 degree.
+            angle = angle and angle + math.pi
+            self.goalPositionOffsetX = self.invertedGoalPositionOffset
+        end
         if x ~= nil and z ~= nil and angle ~= nil then
             --- Additional safety check, if the position is on the field or near it.
             if CpMathUtil.isPointInPolygon(self.vehicle:cpGetFieldPolygon(), x, z)
                     or CpMathUtil.isWithinDistanceToPolygon(self.vehicle:cpGetFieldPolygon(), x, z,
                     2 * AIDriveStrategyFindBales.minStartDistanceToField) then
-                --- Goal position marker set in the ai menu rotated by 180 degree.
                 self.invertedStartPositionMarkerNode = CpUtil.createNode("Inverted Start position marker",
-                        x, z, angle + math.pi)
+                        x, z, angle)
                 self:debug("Valid goal position marker was set.")
             else
                 self:debug("Start position is too far away from the field for a valid goal position!")

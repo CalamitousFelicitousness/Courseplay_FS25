@@ -77,6 +77,9 @@ end
 ---@param resetToVehiclePosition boolean resets the drive to target position by giants and the field position to the vehicle position.
 function CpAIJobFieldWork:applyCurrentState(vehicle, mission, farmId, isDirectStart, resetToVehiclePosition)
     CpAIJob.applyCurrentState(self, vehicle, mission, farmId, isDirectStart)
+    if not self:getIsHudJob() then
+        CpAutoDrive.copySettings(self.cpJobParameters, CpFieldWorkJobParameters.getSettings(vehicle))
+    end
     if resetToVehiclePosition then
         -- set the start and the field position to the vehicle's position (
         local x, _, z = getWorldTranslation(vehicle.rootNode)
@@ -153,10 +156,15 @@ function CpAIJobFieldWork:validate(farmId)
             return isValid, errorMessage
         end
         self.cpJobParameters:validateSettings()
+        CpAutoDrive.copySettings(CpFieldWorkJobParameters.getSettings(vehicle), self.cpJobParameters)
     end
 
     if not vehicle:hasCpCourse() then
         return false, g_i18n:getText("CP_error_no_course")
+    end
+    isValid, errorMessage = CpAutoDrive.validate(self.cpJobParameters)
+    if not isValid then
+        return false, errorMessage
     end
     return true, ''
 end

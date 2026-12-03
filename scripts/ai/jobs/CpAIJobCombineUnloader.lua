@@ -120,6 +120,10 @@ function CpAIJobCombineUnloader:validate(farmId)
 	if vehicle then 
 		vehicle:applyCpCombineUnloaderJobParameters(self)
 	end
+	isValid, errorMessage = CpAutoDrive.validate(self.cpJobParameters)
+	if not isValid then
+		return false, errorMessage
+	end
 	------------------------------------
 	--- Validate giants unload if needed
 	-------------------------------------
@@ -186,6 +190,9 @@ function CpAIJobCombineUnloader:onFieldBoundaryDetectionFinished(vehicle, fieldP
 		if not isValid then
 			return self:callFieldBoundaryDetectionFinishedCallback(false, "CP_error_unloader_to_far_away_from_field")
 		end
+	end
+	if not CpAutoDrive.isReturnPointNearField(self.cpJobParameters, fieldPolygon, self.minStartDistanceToField) then
+		return self:callFieldBoundaryDetectionFinishedCallback(false, "CP_error_autoDrive_returnTooFarFromField")
 	end
 	------------------------------------
 	--- Validate field unload if needed

@@ -53,6 +53,7 @@ function CpCombineUnloaderHudPageElement:setupElements(baseHud, vehicle, lines, 
 
     CpGuiUtil.addCopyAndPasteButtons(self, baseHud, 
         vehicle, lines, wMargin, hMargin, 1)
+    CpGuiUtil.addAutoDriveText(self, lines, 1)
 
     self.copyButton:setCallback("onClickPrimary", vehicle, function (vehicle)
         if not CpBaseHud.copyPasteCache.hasVehicle and vehicle.getCpCombineUnloaderJob then 
@@ -113,6 +114,7 @@ function CpCombineUnloaderHudPageElement:updateContent(vehicle, status)
 
     --- Update copy and paste buttons
     self:updateCopyButtons(vehicle)
+    CpGuiUtil.updateAutoDriveText(self, vehicle:getCpCombineUnloaderJobParameters())
 
 end
 

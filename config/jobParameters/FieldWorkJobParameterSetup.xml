@@ -30,4 +30,28 @@
 		<Setting classType="AIParameterSettingList" name="laneOffset" default="0" isDisabled ="isLaneOffsetDisabled" 
 			isVisible="isLaneOffsetVisible" onChangeCallback="onLaneOffsetChanged" generateValuesFunction="generateMultiToolLaneOffset"/>
 	</SettingSubTitle>
+	<!-- AutoDrive takes over a job stopped empty or full, values as in CpAutoDrive. -->
+	<SettingSubTitle title="CP_autoDrive_handover_title" prefix="false" isVisible="isAutoDriveAvailable">
+		<Setting classType="AIParameterSettingList" name="adHandover" title="CP_autoDrive_handover_title" onChangeCallback="onAutoDriveHandoverChanged">
+			<Values>
+				<Value>0</Value>
+				<Value>1</Value>
+				<Value>2</Value>
+			</Values>
+			<Texts>
+				<Text prefix="false">CP_autoDrive_handover_off</Text>
+				<Text prefix="false">CP_autoDrive_handover_refill</Text>
+				<Text prefix="false">CP_autoDrive_handover_unload</Text>
+			</Texts>
+		</Setting>
+	</SettingSubTitle>
+	<SettingSubTitle title="CP_autoDrive_target_title" prefix="false" isVisible="isAutoDriveAvailable">
+		<Setting classType="CpAIParameterAutoDriveDestination" name="adTarget" title="CP_autoDrive_target_title" isDisabled="isAutoDriveDestinationDisabled"/>
+	</SettingSubTitle>
+	<SettingSubTitle title="CP_autoDrive_return_title" prefix="false" isVisible="isAutoDriveAvailable">
+		<Setting classType="CpAIParameterAutoDriveDestination" name="adReturn" title="CP_autoDrive_return_title" isDisabled="isAutoDriveDestinationDisabled"/>
+	</SettingSubTitle>
+	<SettingSubTitle title="CP_autoDrive_park_title" prefix="false" isVisible="isAutoDriveAvailable">
+		<Setting classType="CpAIParameterAutoDriveDestination" name="adPark" title="CP_autoDrive_park_title"/>
+	</SettingSubTitle>
 </Settings>

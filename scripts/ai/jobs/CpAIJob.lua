@@ -125,6 +125,7 @@ function CpAIJob:start(farmId)
 
 		vehicle:createAgent(self.helperIndex)
 		vehicle:aiJobStarted(self, self.helperIndex, farmId)
+		CpAutoDrive.onJobStarted(self, vehicle)
 	end
 end
 
@@ -158,7 +159,9 @@ function CpAIJob:stop(aiMessage)
 	end
 	AIJob.stop(self, aiMessage)
 	if event then
+		CpAutoDrive.onJobStopping(self, vehicle, event)
 		SpecializationUtil.raiseEvent(vehicle, event)
+		CpAutoDrive.onJobStopped(self, vehicle, event)
 	end
 	if driveStrategy then
 		driveStrategy:onFinished(hasFinished)

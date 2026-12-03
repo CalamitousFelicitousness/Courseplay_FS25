@@ -266,7 +266,10 @@ function CpAIWorker:cpStartStopDriver(isStartedByHud)
             job:applyCurrentState(self, g_currentMission, g_currentMission.playerSystem:getLocalPlayer().farmId, true, true)
             job:setValues()
             local success, message = job:validate()
-            if success then
+            if CpAutoDrive.getCanDriveToField(self, job) then
+                CpAutoDrive.requestDriveToField(self, job)
+                logger:debug(self, "Too far from the field, AutoDrive drives there and starts the CP helper.")
+            elseif success then
                 g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(job, self:getOwnerFarmId()))
                 logger:debug(self, "Cp helper started.")
             else

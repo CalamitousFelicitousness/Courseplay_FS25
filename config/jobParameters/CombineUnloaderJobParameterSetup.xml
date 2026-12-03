@@ -35,4 +35,23 @@
 		<Setting classType="CpAIParameterPositionAngle" name="fieldUnloadPosition" positionParameterType="UNLOAD" isDisabled ="isFieldUnloadPositionSelectorDisabled"/>
 		<Setting classType="AIParameterSettingList" name="unloadingTipSide" isDisabled ="isFieldUnloadTipSideDisabled" generateValuesFunction="generateTipSides"/>
 	</SettingSubTitle>
+	<!-- AutoDrive takes over a job stopped full, values as in CpAutoDrive. The unloader job never finishes, so it has no park. -->
+	<SettingSubTitle title="CP_autoDrive_handoverFull_title" prefix="false" isVisible="isAutoDriveAvailable">
+		<Setting classType="AIParameterSettingList" name="adHandover" title="CP_autoDrive_handoverFull_title" onChangeCallback="onAutoDriveHandoverChanged">
+			<Values>
+				<Value>0</Value>
+				<Value>2</Value>
+			</Values>
+			<Texts>
+				<Text prefix="false">CP_autoDrive_handover_off</Text>
+				<Text prefix="false">CP_autoDrive_handover_unload</Text>
+			</Texts>
+		</Setting>
+	</SettingSubTitle>
+	<SettingSubTitle title="CP_autoDrive_unloadTarget_title" prefix="false" isVisible="isAutoDriveAvailable">
+		<Setting classType="CpAIParameterAutoDriveDestination" name="adTarget" title="CP_autoDrive_unloadTarget_title" isDisabled="isAutoDriveDestinationDisabled"/>
+	</SettingSubTitle>
+	<SettingSubTitle title="CP_autoDrive_return_title" prefix="false" isVisible="isAutoDriveAvailable">
+		<Setting classType="CpAIParameterAutoDriveDestination" name="adReturn" title="CP_autoDrive_return_title" isDisabled="isAutoDriveDestinationDisabled"/>
+	</SettingSubTitle>
 </Settings>

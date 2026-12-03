@@ -79,6 +79,7 @@ function CpFieldWorkHudPageElement:setupElements(baseHud, vehicle, lines, wMargi
 														end, vehicle)
                                                         
     CpGuiUtil.addCopyCourseBtn(self, baseHud, vehicle, lines, wMargin, hMargin, 1)    												
+    CpGuiUtil.addAutoDriveText(self, lines, 1)
 end
 
 function CpFieldWorkHudPageElement:update(dt)
@@ -130,4 +131,5 @@ function CpFieldWorkHudPageElement:updateContent(vehicle, status)
     end
 
     CpGuiUtil.updateCopyBtn(self, vehicle, status)
+    CpGuiUtil.updateAutoDriveText(self, CpFieldWorkJobParameters.getSettings(vehicle))
 end

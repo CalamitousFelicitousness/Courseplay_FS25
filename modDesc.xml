@@ -276,8 +276,10 @@ Changelog 8.1.0.3
 		<sourceFile filename="scripts/ai/parameters/AIParameterSettingList.lua"/>
 		<sourceFile filename="scripts/ai/parameters/AIParameterBooleanSetting.lua"/>
 		<sourceFile filename="scripts/ai/parameters/CpAIParameterUnloadingStation.lua"/>
+		<sourceFile filename="scripts/ai/parameters/CpAIParameterAutoDriveDestination.lua"/>
 		<sourceFile filename="scripts/ai/parameters/CpAIParameterPositionAngle.lua"/>
 
+		<sourceFile filename="scripts/ai/CpAutoDrive.lua"/>
 		<sourceFile filename="scripts/ai/jobs/CpJobParameters.lua"/>
 		<sourceFile filename="scripts/ai/jobs/CpAIJob.lua"/>
 		<sourceFile filename="scripts/ai/jobs/CpAIJobFieldWork.lua"/>
@@ -345,6 +347,7 @@ Changelog 8.1.0.3
 		<sourceFile filename="scripts/events/CpJobStartAtLastWpSyncEvent.lua"/>
 		<sourceFile filename="scripts/events/CpJobSyncOnLeaveEvent.lua"/>
 		<sourceFile filename="scripts/events/DriveNowRequestEvent.lua"/>
+		<sourceFile filename="scripts/events/CpAutoDriveDriveToFieldEvent.lua"/>
 		<sourceFile filename="scripts/events/PlowCenterTurnEvent.lua"/>
 		<sourceFile filename="scripts/events/FieldPolygonChangedEvent.lua"/>
 

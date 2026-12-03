@@ -91,6 +91,22 @@
 			<Text language="de"><![CDATA[Ausgewählter Abladepunkt ist zu weit vom Silo entfernt.]]></Text>
 			<Text language="en"><![CDATA[Selected unloading point is too far away from the silo.]]></Text>
 		</Translation>
+		<Translation name="CP_error_autoDrive_noDestination">
+			<Text language="de"><![CDATA[Wähle ein Ziel für '%s'.]]></Text>
+			<Text language="en"><![CDATA[Select a destination for '%s'.]]></Text>
+		</Translation>
+		<Translation name="CP_error_autoDrive_destinationNotFound">
+			<Text language="de"><![CDATA[AutoDrive-Ziel '%s' nicht gefunden.]]></Text>
+			<Text language="en"><![CDATA[AutoDrive destination '%s' not found.]]></Text>
+		</Translation>
+		<Translation name="CP_error_autoDrive_giantsUnload">
+			<Text language="de"><![CDATA[Abladen mit AutoDrive und der Giants Ablader schließen sich aus.]]></Text>
+			<Text language="en"><![CDATA[Unloading with AutoDrive can't be combined with the Giants unloader.]]></Text>
+		</Translation>
+		<Translation name="CP_error_autoDrive_returnTooFarFromField">
+			<Text language="de"><![CDATA[AutoDrive-Start- und Rückkehrpunkt ist zu weit vom Feld entfernt.]]></Text>
+			<Text language="en"><![CDATA[AutoDrive start and return point too far away from the field.]]></Text>
+		</Translation>
 	</Category>
 	<Category name="AI job parameters">	
 		<Translation name="CP_fieldWorkJobParameters_fieldPosition_title">
@@ -324,6 +340,56 @@
 		<Translation name="CP_siloLoaderJobParameters_unloadAt_unloadTrigger">
 			<Text language="de"><![CDATA[Abladestation]]></Text>
 			<Text language="en"><![CDATA[Unload station]]></Text>
+		</Translation>
+	</Category>
+	<Category name="AutoDrive job parameters">
+		<Translation name="CP_autoDrive_handover_title">
+			<Text language="de"><![CDATA[AutoDrive wenn leer oder voll:]]></Text>
+			<Text language="en"><![CDATA[AutoDrive when empty or full:]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_handoverFull_title">
+			<Text language="de"><![CDATA[AutoDrive wenn voll:]]></Text>
+			<Text language="en"><![CDATA[AutoDrive when full:]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_handover_off">
+			<Text language="de"><![CDATA[AutoDrive-HUD verwenden]]></Text>
+			<Text language="en"><![CDATA[Use AutoDrive HUD]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_handover_refill">
+			<Text language="de"><![CDATA[Mit AutoDrive befüllen]]></Text>
+			<Text language="en"><![CDATA[Refill with AutoDrive]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_handover_unload">
+			<Text language="de"><![CDATA[Mit AutoDrive abladen]]></Text>
+			<Text language="en"><![CDATA[Unload with AutoDrive]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_target_title">
+			<Text language="de"><![CDATA[AutoDrive befüllen oder abladen bei:]]></Text>
+			<Text language="en"><![CDATA[AutoDrive refill or unload at:]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_unloadTarget_title">
+			<Text language="de"><![CDATA[AutoDrive abladen bei:]]></Text>
+			<Text language="en"><![CDATA[AutoDrive unload at:]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_return_title">
+			<Text language="de"><![CDATA[AutoDrive Start- und Rückkehrpunkt:]]></Text>
+			<Text language="en"><![CDATA[AutoDrive start and return point:]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_park_title">
+			<Text language="de"><![CDATA[AutoDrive nach Abschluss parken bei:]]></Text>
+			<Text language="en"><![CDATA[AutoDrive park when finished at:]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_hud_refill">
+			<Text language="de"><![CDATA[AD befüllen: %s]]></Text>
+			<Text language="en"><![CDATA[AD refill: %s]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_hud_unload">
+			<Text language="de"><![CDATA[AD abladen: %s]]></Text>
+			<Text language="en"><![CDATA[AD unload: %s]]></Text>
+		</Translation>
+		<Translation name="CP_autoDrive_hud_park">
+			<Text language="de"><![CDATA[AD parken: %s]]></Text>
+			<Text language="en"><![CDATA[AD park: %s]]></Text>
 		</Translation>
 	</Category>
 	<Category name="AI jobs">

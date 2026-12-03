@@ -39,6 +39,7 @@ function CpBaleFinderHudPageElement:setupElements(baseHud, vehicle, lines, wMarg
     self.balesProgressLabel:setTextDetails(g_i18n:getText("CP_baleFinder_balesLeftover"))
     
     CpGuiUtil.addCopyCourseBtn(self, baseHud, vehicle, lines, wMargin, hMargin, 1)    												
+    CpGuiUtil.addAutoDriveText(self, lines, 1)
 end
 
 function CpBaleFinderHudPageElement:update(dt)
@@ -61,4 +62,5 @@ function CpBaleFinderHudPageElement:updateContent(vehicle, status)
     self.balesProgressBtn:setTextDetails(status:getBalesText())
 
     CpGuiUtil.updateCopyBtn(self, vehicle, status)
+    CpGuiUtil.updateAutoDriveText(self, vehicle:getCpBaleFinderJobParameters())
 end

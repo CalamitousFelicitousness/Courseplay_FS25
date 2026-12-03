@@ -4,6 +4,7 @@
 CpAIJobBaleFinder = CpObject(CpAIJob)
 CpAIJobBaleFinder.name = "BALE_FINDER_CP"
 CpAIJobBaleFinder.jobName = "CP_job_baleCollect"
+CpAIJobBaleFinder.minStartDistanceToField = AIDriveStrategyFindBales.minStartDistanceToField
 function CpAIJobBaleFinder:init(isServer)
 	CpAIJob.init(self, isServer)
 	self.selectedFieldPlot = FieldPlot(true)
@@ -59,10 +60,18 @@ function CpAIJobBaleFinder:validate(farmId)
 	if vehicle then 
 		vehicle:applyCpBaleFinderJobParameters(self)
 	end
+	isValid, errorMessage = CpAutoDrive.validate(self.cpJobParameters)
+	if not isValid then
+		return false, errorMessage
+	end
 	--------------------------------------------------------------
 	--- Validate field setup
 	--------------------------------------------------------------
 	isValid, isRunning, errorMessage = self:detectFieldBoundary(isValid, errorMessage)
+	if isValid and not CpAutoDrive.isReturnPointNearField(self.cpJobParameters, vehicle:cpGetFieldPolygon(),
+			self.minStartDistanceToField) then
+		return false, g_i18n:getText("CP_error_autoDrive_returnTooFarFromField")
+	end
 	-- if the field detection is still running, it's ok
 	return isValid or isRunning, errorMessage
 end
@@ -71,7 +80,11 @@ function CpAIJobBaleFinder:onFieldBoundaryDetectionFinished(vehicle, fieldPolygo
 	if fieldPolygon then
 		self.selectedFieldPlot:setWaypoints(fieldPolygon)
 		self.selectedFieldPlot:setVisible(true)
-		self:callFieldBoundaryDetectionFinishedCallback(true)
+		if CpAutoDrive.isReturnPointNearField(self.cpJobParameters, fieldPolygon, self.minStartDistanceToField) then
+			self:callFieldBoundaryDetectionFinishedCallback(true)
+		else
+			self:callFieldBoundaryDetectionFinishedCallback(false, "CP_error_autoDrive_returnTooFarFromField")
+		end
 	else
 		self.selectedFieldPlot:setVisible(false)
 		self:callFieldBoundaryDetectionFinishedCallback(false, 'CP_error_field_detection_failed')

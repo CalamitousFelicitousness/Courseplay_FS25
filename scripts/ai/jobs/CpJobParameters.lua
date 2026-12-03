@@ -141,6 +141,21 @@ function CpJobParameters:isCpActive()
     return self.job:getVehicle() and self.job:getVehicle():getIsCpActive()
 end
 
+function CpJobParameters:isAutoDriveAvailable()
+    return CpAutoDrive.isAvailable()
+end
+
+function CpJobParameters:isAutoDriveDestinationDisabled()
+    return self.adHandover:getValue() == CpAutoDrive.HANDOVER_OFF
+end
+
+function CpJobParameters:onAutoDriveHandoverChanged(setting)
+    local vehicle = self.job and self.job:getVehicle()
+    if vehicle and setting:getValue() ~= CpAutoDrive.HANDOVER_OFF then
+        CpAutoDrive.prefillDestinations(self, vehicle)
+    end
+end
+
 ---@class CpFieldWorkJobParameters : CpJobParameters
 CpFieldWorkJobParameters = CpObject(CpJobParameters)
 function CpFieldWorkJobParameters:init(job)

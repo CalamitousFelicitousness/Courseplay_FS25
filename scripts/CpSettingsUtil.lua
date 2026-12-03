@@ -385,12 +385,15 @@ end
 ---@param class table
 function CpSettingsUtil.generateAiJobGuiElementsFromSettingsTable(settingsBySubTitle, class, settings)
 	for _, data in ipairs(settingsBySubTitle) do 
-		local parameterGroup = AIParameterGroup.new(g_i18n:getText(data.title))
-		for _, setting in ipairs(data.elements) do 
-			local s = settings[setting:getName()]
-			parameterGroup:addParameter(s)
+		local isVisibleFunc = data.isVisibleFunc and settings[data.isVisibleFunc]
+		if isVisibleFunc == nil or isVisibleFunc(settings) then
+			local parameterGroup = AIParameterGroup.new(g_i18n:getText(data.title))
+			for _, setting in ipairs(data.elements) do
+				local s = settings[setting:getName()]
+				parameterGroup:addParameter(s)
+			end
+			table.insert(class.groupedParameters, parameterGroup)
 		end
-		table.insert(class.groupedParameters, parameterGroup)
 	end
 end
 

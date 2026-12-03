@@ -453,6 +453,25 @@ function CpGuiUtil.updateCopyBtn(layout, vehicle, status)
     end
 end
 
+--- Adds what AutoDrive does for the job to the copy row, shown while the row has no copy text.
+function CpGuiUtil.addAutoDriveText(layout, lines, line)
+    local x, y = unpack(lines[line].left)
+    layout.autoDriveText = CpTextHudElement.new(layout, x, y, CpBaseHud.defaultFontSize)
+end
+
+---@param layout CpHudPageElement
+---@param jobParameters CpJobParameters
+function CpGuiUtil.updateAutoDriveText(layout, jobParameters)
+    local text = layout.copyCacheText:getText() == "" and CpAutoDrive.getHudText(jobParameters)
+    if text then
+        local x = layout.autoDriveText:getPosition()
+        local maxWidth = layout.clearCacheBtn:getPosition() - layout.clearCacheBtn:getWidth() - x
+        local limitedText = Utils.limitTextToWidth(text, layout.autoDriveText:getScreenHeight(), maxWidth, false, "...")
+        layout.autoDriveText:setTextDetails(limitedText)
+    end
+    layout.autoDriveText:setVisible(text and true or false)
+end
+
 function CpGuiUtil.movesMapCenterTo(map, worldX, worldZ)
     local width, height = map.ingameMap.fullScreenLayout:getMapSize()
     local oldTargetX, oldTargetZ =  map:localToWorldPos(map:getLocalPointerTarget())
