@@ -1742,14 +1742,34 @@ function CpCourseGeneratorFrame:setJobMenuVisible(isVisible)
 	self.jobTypeElement:setVisible(isVisible)
 	self.jobMenuLayout:setVisible(isVisible)
 	if not isVisible then
+		self.jobMenuSliderBox:setVisible(false)
 		self.currentJob = nil
 		self.currentJobVehicle = nil
 		self:updateCourseGenerator(false)
 		-- FocusManager:setFocus(self.mapOverviewSelector)
 		self.mapOverviewSelector:setState(self.MAP_SELECTOR_ACTIVE_JOBS, true)
 	else
+		self:fitJobMenuLayout()
 		self.mapOverviewSelector:setState(self.MAP_SELECTOR_CREATE_JOB, true)
 		self.mapOverviewSelector:setDisabled(true)
+	end
+end
+
+--- Moves the element's top and bottom edges to the given screen heights.
+local function setVerticalBounds(element, top, bottom)
+	element:setSize(nil, top - bottom)
+	element:setPosition(nil, element.position[2] + top - (element.absPosition[2] + element.absSize[2]))
+end
+
+--- Ends the job parameter list above the job buttons; longer jobs scroll.
+function CpCourseGeneratorFrame:fitJobMenuLayout()
+	local layout, buttons = self.jobMenuLayout, self.createJobButtonList
+	local _, margin = getNormalizedScreenValues(0, 10)
+	local top = layout.absPosition[2] + layout.absSize[2]
+	local bottom = buttons.absPosition[2] + buttons.absSize[2] + margin
+	if top > bottom then
+		setVerticalBounds(layout, top, bottom)
+		setVerticalBounds(self.jobMenuSliderBox, top, bottom)
 	end
 end
 
@@ -1803,6 +1823,8 @@ function CpCourseGeneratorFrame:setActiveJobTypeSelection(jobTypeIndex)
 		self:validateParameters()
 		self:updateParameterValueTexts()
 		self.jobMenuLayout:invalidateLayout()
+		self.jobMenuLayout:scrollTo(0, false)
+		self.jobMenuLayout:raiseSliderUpdateEvent()
 		FocusManager:setFocus(self.jobTypeElement)
 		self:updateCourseGenerator(self.currentJob.is_a and self.currentJob:is_a(CpAIJobFieldWork), self.currentJobVehicle)
 	end

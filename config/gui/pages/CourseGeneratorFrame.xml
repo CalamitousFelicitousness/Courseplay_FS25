@@ -67,7 +67,7 @@
                     <GuiElement profile="fs25_subCategoryListContainer" id="createJobContainer" visible="false">
                         <MultiTextOption profile="fs25_aiJobTypeMultiTextOption" id="jobTypeElement"
                             onClick="onJobTypeChanged" />
-                        <BoxLayout profile="fs25_aiCreateJobLayout" id="jobMenuLayout">
+                        <ScrollingLayout profile="fs25_aiCreateJobLayout" id="jobMenuLayout" clipping="true">
                             <OptionToggle profile="fs25_aiCreateJobMultiTextOption"
                                 id="createMultiOptionTemplate" onClick="onClickMultiTextOptionParameter" onClickCenter="onClickMultiTextOptionCenterParameter">
                                 <Bitmap profile="fs25_aiCreateJobParameterInvalid" name="invalid" />
@@ -97,7 +97,10 @@
                                 <Bitmap profile="fs25_aiCreateJobParameterIcon" />
                                 <Bitmap profile="fs25_aiCreateJobParameterInvalid" name="invalid" />
                             </Button>
-                        </BoxLayout>
+                        </ScrollingLayout>
+                        <ThreePartBitmap profile="fs25_subCategoryListSliderBox" id="jobMenuSliderBox">
+                            <Slider profile="fs25_listSlider" dataElementId="jobMenuLayout" hideParentWhenEmpty="true" />
+                        </ThreePartBitmap>
                         <SmoothList profile="fs25_mapContextButtonList" id="createJobButtonList"
                             onClick="onClickList" visible="true" position="0px -165px" handleFocus="false">
                             <ListItem profile="fs25_mapContextButtonListItem">
