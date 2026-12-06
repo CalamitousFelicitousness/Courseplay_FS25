@@ -290,20 +290,22 @@ function TurnManeuver:adjustCourseToFitField(course, dBack, ixBeforeEndingTurnSe
         self:debug('Reverse to work start (implement in back)')
         -- vehicle in front of the work start node at turn end
         if self.steeringLength > 0 then
+            -- long enough for the implement to straighten out behind the vehicle, the direction changes as soon
+            -- as it is aligned
             local forwardAfterTurn = Course.createFromNode(self.vehicle, self.turnContext.vehicleAtTurnEndNode, 0,
-                    dFromTurnEnd + 1 + self.steeringLength / 2, dFromTurnEnd + 1 + self.steeringLength, 0.8, false)
+                    dFromTurnEnd + 1 + self.steeringLength / 2,
+                    dFromTurnEnd + 1 + 2 * self.steeringLength + self.forwardBuffer, 0.8, false)
             courseWithReversing:append(forwardAfterTurn)
-            self:applyTightTurnOffset(forwardAfterTurn:getLength())
+            self:applyTightTurnOffset(self.steeringLength / 2)
             -- allow early direction change when aligned
             TurnManeuver.setTurnControlForLastWaypoints(courseWithReversing, forwardAfterTurn:getLength(),
                     TurnManeuver.CHANGE_DIRECTION_WHEN_ALIGNED, true, true)
         end
-        -- go all the way to the back marker distance so there's plenty of room for lower early too, also, the
-        -- reversingOffset may be even behind the back marker, especially for vehicles which have a AIToolReverserDirectionNode
-        -- which is then used as the PPC controlled node, and thus it must be far enough that we reach the lowering
-        -- point before the controlled node reaches the end of the course
+        -- in reverse the PPC follows this section with the reverser node, reversingOffset behind the vehicle, so
+        -- end it reverseBuffer beyond that for the vehicle to pass the vehicleAtTurnEndNode (front marker on the
+        -- work start) and lower early. Lowering ends the turn before the course end.
         local from = dFromTurnEnd + self.steeringLength - 1
-        local to = math.min(dFromTurnEnd, self.turnContext.backMarkerDistance, -reversingOffset)
+        local to = math.min(dFromTurnEnd, self.turnContext.backMarkerDistance, -reversingOffset - self.reverseBuffer)
         -- if the reverse section is shorter than 1 m (or, even negative, meaning to > from), make sure we still
         -- have a short, 1 m reversing section.
         if from - to < 1 then
