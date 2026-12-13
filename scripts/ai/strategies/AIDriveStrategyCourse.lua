@@ -282,6 +282,7 @@ function AIDriveStrategyCourse:isGeneratedCourseNeeded()
 end
 
 function AIDriveStrategyCourse:delete()
+    self.deleted = true
     self:cancelAIWorkStart()
     self:raiseControllerEvent(self.deleteEvent)
 end

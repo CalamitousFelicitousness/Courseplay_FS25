@@ -248,10 +248,10 @@ end
 --- is to make sure that when the course changes to reverse and there is a reverse node, the first reverse
 --- waypoint is behind the reverser node. Otherwise we'll just keep backing up until the emergency brake is triggered.
 ---@return number|nil distance in meters to the reverser node, or nil if there is no reverser node
-function TurnManeuver:getReversingOffset(vehicle, vehicleDirectionNode)
+function TurnManeuver:getReversingOffset(vehicle)
     local reverserNode, debugText = AIUtil.getReverserNode(vehicle)
     if reverserNode then
-        local _, _, dz = localToLocal(reverserNode, vehicleDirectionNode, 0, 0, 0)
+        local _, _, dz = localToLocal(reverserNode, vehicle:getAIDirectionNode(), 0, 0, 0)
         self:debug('Using reverser node (%s) distance %.1f', debugText, dz)
         return math.abs(dz)
     end
@@ -274,10 +274,10 @@ end
 function TurnManeuver:adjustCourseToFitField(course, dBack, ixBeforeEndingTurnSection)
     self:debug('moving course back: d=%.1f', dBack)
     local endingTurnLength
-    local reversingOffset = self:getReversingOffset(self.vehicle, self.vehicleDirectionNode) or self.steeringLength
+    local reversingOffset = self:getReversingOffset(self.vehicle) or self.steeringLength
     -- generate a straight reverse section first (less than 1 m step should make sure we always end up with
     -- at least two waypoints
-    local courseWithReversing = Course.createFromNode(self.vehicle, self.vehicle:getAIDirectionNode(),
+    local courseWithReversing = Course.createFromNode(self.vehicle, self.vehicleDirectionNode,
             0, -reversingOffset, -reversingOffset - dBack, -0.9, true)
     -- now add the actual turn, which has already been shifted back before this function was called
     courseWithReversing:append(course)
@@ -567,11 +567,11 @@ function ReedsSheppHeadlandTurnManeuver:init(vehicle, turnContext, vehicleDirect
     local path = PathfinderUtil.findAnalyticPath(solver, vehicleDirectionNode, 0, 0,
             turnContext.lateWorkStartNode, 0, -turnContext.backMarkerDistance, turningRadius)
     self.course = Course.createFromAnalyticPath(vehicle, path, true)
-    self.course:adjustForTowedImplements(math.max(self:getReversingOffset(vehicle, vehicleDirectionNode) or 2, 2))
+    self.course:adjustForTowedImplements(math.max(self:getReversingOffset(vehicle) or 2, 2))
     if self.course:endsInReverse() then
         -- add a little straight section to the end so we have a little buffer and don't end the turn right at
         -- the work start
-        local reversingOffset = (self:getReversingOffset(vehicle, vehicleDirectionNode) or 4)
+        local reversingOffset = (self:getReversingOffset(vehicle) or 4)
         self:debug('Extending course by %.1f m', reversingOffset)
         self.course:extend( reversingOffset + 2, -turnContext.turnEndWp.dx, -turnContext.turnEndWp.dz)
     end

@@ -200,6 +200,7 @@ Changelog 8.1.0.3
 		<sourceFile filename="scripts/ai/util/FillLevelUtil.lua"/>
 		<sourceFile filename="scripts/ai/util/ImplementUtil.lua"/>
 		<sourceFile filename="scripts/ai/util/VehicleSizeScanner.lua"/>
+		<sourceFile filename="scripts/ai/util/RigSweep.lua"/>
 		<sourceFile filename="scripts/ai/util/WorkWidthUtil.lua"/>
 		<sourceFile filename="scripts/ai/PathfinderController.lua"/>
 		<sourceFile filename="scripts/ai/ProximityController.lua"/>
@@ -219,6 +220,7 @@ Changelog 8.1.0.3
 		<sourceFile filename="scripts/ai/turns/Corner.lua"/>
 		<sourceFile filename="scripts/ai/turns/TurnContext.lua"/>
 		<sourceFile filename="scripts/ai/turns/TurnManeuver.lua"/>
+		<sourceFile filename="scripts/ai/turns/RowEndClearance.lua"/>
 		<sourceFile filename="scripts/ai/turns/WorkStartHandler.lua"/>
 		<sourceFile filename="scripts/ai/turns/WorkEndHandler.lua"/>
 

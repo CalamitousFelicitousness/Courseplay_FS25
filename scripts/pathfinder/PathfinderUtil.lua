@@ -33,6 +33,8 @@ PathfinderUtil.overlapBoxes = {}
 ------------------------------------------------------------------------------------------------------------------------
 ---@class PathfinderUtil.VehicleData
 PathfinderUtil.VehicleData = CpObject()
+--- Length of the slices the towed implement is measured in
+PathfinderUtil.VehicleData.sliceLength = 1
 
 --- VehicleData is used to perform a hierarchical collision detection. The vehicle's bounding box
 --- includes all implements and checked first for collisions. If there is a hit, the individual parts
@@ -77,8 +79,18 @@ function PathfinderUtil.VehicleData:init(vehicle, withImplements, buffer, cleara
             self.hitchOffset = self.dRear
         end
         self.towedImplementOverlapBoxParams = self:calculateOverlapBoxParams(dFront, dRear, dLeft, dRight)
-        PathfinderUtil.logger:debug(vehicle, 'trailer for the pathfinding is %s, hitch offset is %.1f, side offset is %.1f',
-                self.towedImplement:getName(), self.hitchOffset, towedImplementSideOffset)
+        if inputAttacherJoint then
+            local margin = (buffer or 0) + clearance
+            self.towedImplementSliceBoxParams = {}
+            for _, s in ipairs(self.vehicleSizeScanner:scanSlices(self.towedImplement, inputAttacherJoint.node,
+                    PathfinderUtil.VehicleData.sliceLength, self.vehicleSizeScanner:getLength() + 1)) do
+                table.insert(self.towedImplementSliceBoxParams, self:calculateOverlapBoxParams(
+                        s.zFront + margin, s.zRear - margin, s.left + margin, s.right - margin))
+            end
+        end
+        PathfinderUtil.logger:debug(vehicle, 'trailer for the pathfinding is %s, hitch offset is %.1f, side offset is %.1f, %d slices',
+                self.towedImplement:getName(), self.hitchOffset, towedImplementSideOffset,
+                self.towedImplementSliceBoxParams and #self.towedImplementSliceBoxParams or 0)
     end
 
     -- calculate the bounding box for the vehicle plus all implements when required (except the trailer)
@@ -125,6 +137,13 @@ end
 --- .xOffset, .zOffset - the offset of the overlap box center from the vehicle's direction node
 function PathfinderUtil.VehicleData:getTowedImplementOverlapBoxParams()
     return self.towedImplementOverlapBoxParams
+end
+
+--- Overlap boxes of the towed implement's slices, inside the box of getTowedImplementOverlapBoxParams(), same
+--- reference (the hitch, in the towed implement's direction)
+---@return table|nil [{width, length, xOffset, zOffset}]
+function PathfinderUtil.VehicleData:getTowedImplementSliceBoxParams()
+    return self.towedImplementSliceBoxParams
 end
 
 --- Calculate the relative coordinates of a rectangle's corners around a reference node, representing the implement

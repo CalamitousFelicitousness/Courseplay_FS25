@@ -95,6 +95,17 @@ function TurnContext:init(vehicle, course, turnStartIx, turnEndIx, turnNodes, wo
             turnStartIx, self.backMarkerDistance, self.frontMarkerDistance)
 end
 
+--- Raise early meters before the end of this row and lower late meters after the start of the next one, moving the
+--- work end and turn end nodes and the nodes placed relative to them. A call replaces the previous shift.
+function TurnContext:shiftRowEnds(early, late)
+    local x, y, z = localToWorld(self.workEndNode, 0, 0, (self.rowEndEarly or 0) - early)
+    setTranslation(self.workEndNode, x, y, z)
+    x, y, z = localToWorld(self.turnEndWpNode.node, 0, 0, late - (self.rowStartLate or 0))
+    setTranslation(self.turnEndWpNode.node, x, y, z)
+    self.rowEndEarly, self.rowStartLate = early, late
+    self.dx, _, self.dz = localToLocal(self.turnEndWpNode.node, self.workEndNode, 0, 0, 0)
+end
+
 --- Clean up all nodes we might have created and the caller have cached
 function TurnContext.deleteNodes(turnNodes)
     if not turnNodes then 

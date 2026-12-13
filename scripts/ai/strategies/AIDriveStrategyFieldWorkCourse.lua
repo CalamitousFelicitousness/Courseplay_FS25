@@ -119,6 +119,10 @@ end
 
 function AIDriveStrategyFieldWorkCourse:update(dt)
     AIDriveStrategyCourse.update(self, dt)
+    if self.deleted then
+        -- a turn stopped the job from a PPC or pathfinder callback, the turn nodes are gone
+        return
+    end
     if CpDebug:isChannelActive(CpDebug.DBG_TURN, self.vehicle) then
         if self.state == self.states.TURNING then
             if self.aiTurn then
@@ -414,10 +418,18 @@ function AIDriveStrategyFieldWorkCourse:startTurn(ix)
     self.ppc:setShortLookaheadDistance()
     self.turnContext = TurnContext(self.vehicle, self.course, ix, ix + 1, self.turnNodes, self:getWorkWidth(), fm, bm,
             self:getTurnEndSideOffset(self.course:isHeadlandTurnAtIx(ix + 1)), self:getTurnEndForwardOffset())
-    if AITurn.canMakeKTurn(self.vehicle, self.turnContext, self.workWidth, self:isTurnOnFieldActive()) then
+    local rowEndClearance
+    if not self.turnContext:isHeadlandCorner() then
+        rowEndClearance = RowEndClearance(self.vehicle, self, self.turnContext, self:getWorkWidth())
+        rowEndClearance:check()
+    end
+    -- the clearance check plans calculated turns, a K turn drives a different path
+    if not (rowEndClearance and rowEndClearance:isObstacleNear()) and
+            AITurn.canMakeKTurn(self.vehicle, self.turnContext, self.workWidth, self:isTurnOnFieldActive()) then
         self.aiTurn = KTurn(self.vehicle, self, self.ppc, self.proximityController, self.turnContext, self.workWidth)
     else
         self.aiTurn = CourseTurn(self.vehicle, self, self.ppc, self.proximityController, self.turnContext, self.course, self.workWidth)
+        self.aiTurn:setRowEndClearance(rowEndClearance)
     end
     self.state = self.states.TURNING
 end

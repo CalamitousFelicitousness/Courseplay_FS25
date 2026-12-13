@@ -524,18 +524,15 @@ function CourseTurn:startTurn()
             self:generatePathfinderTurn(false)
         else
             self:debug('Starting a calculated turn: plenty of room on field to turn and pathfinder turns are disabled')
-            self:generateCalculatedTurn()
-            self.state = self.states.TURNING
+            self:startCalculatedTurn()
         end
     else
         if self.driveStrategy:isTurnOnFieldActive() then
             self:debug('Starting a calculated turn: not enough room on field to turn but turn on field is on, can not use pathfinder turn, even if it is enabled')
-            self:generateCalculatedTurn()
-            self.state = self.states.TURNING
+            self:startCalculatedTurn()
         elseif not self.settings.allowPathfinderTurns:getValue() then
             self:debug('Starting a calculated turn: not enough room on field to turn but turn on field is off and pathfinder turns are disabled')
-            self:generateCalculatedTurn()
-            self.state = self.states.TURNING
+            self:startCalculatedTurn()
         else
             self:debug('Starting a pathfinder turn: not enough room on field to turn, turn on field is off, and pathfinder turns are enabled')
             self:generatePathfinderTurn(false)
@@ -682,22 +679,8 @@ function CourseTurn:generateCalculatedTurn()
             self.forceTightTurnOffset = self.steeringLength > 0
         end
     else
-        local distanceToFieldEdge = self.turnContext:getDistanceToFieldEdge(self.vehicle:getAIDirectionNode())
-        local turnOnField = self.driveStrategy:isTurnOnFieldActive()
-        -- if don't have to turn on field then pretend we have a lot of space
-        distanceToFieldEdge = turnOnField and distanceToFieldEdge or math.huge
-        self:debug('This is NOT a headland turn, turnOnField=%s distanceToFieldEdge=%.1f', turnOnField, distanceToFieldEdge)
-        if distanceToFieldEdge > self.workWidth or self.steeringLength > 0 then
-            -- if there's plenty of space or it is a towed implement, stick with Dubins, that's easier
-            -- TODO: the generated Dubins turn may not fit on the field and we we'll move it back, forcing the
-            -- vehicle to reverse at the start and at the end of the turn. This will be very slow, and if the
-            -- vehicle is able to reverse, a Reeds-Shepp would be lot faster
-            turnManeuver = DubinsTurnManeuver(self.vehicle, self.turnContext, self.vehicle:getAIDirectionNode(),
-                    self.turningRadius, self.workWidth, self.steeringLength, distanceToFieldEdge)
-        else
-            turnManeuver = ReedsSheppTurnManeuver(self.vehicle, self.turnContext, self.vehicle:getAIDirectionNode(),
-                    self.turningRadius, self.workWidth, self.steeringLength, distanceToFieldEdge)
-        end
+        turnManeuver = CourseTurn.createCalculatedTurnManeuver(self.vehicle, self.driveStrategy, self.turnContext,
+                self.vehicle:getAIDirectionNode(), self.turningRadius, self.workWidth, self.steeringLength)
         -- only use tight turn offset if we are towing something
         if self.steeringLength > 0 then
             self:debug('Enabling tight turn offset')
@@ -705,6 +688,49 @@ function CourseTurn:generateCalculatedTurn()
         end
     end
     self.turnCourse = turnManeuver:getCourse()
+end
+
+--- The calculated 180 turn from startNode to the next row
+---@param startNode number where the turn starts, pointing in the row direction
+---@return TurnManeuver
+function CourseTurn.createCalculatedTurnManeuver(vehicle, driveStrategy, turnContext, startNode, turningRadius,
+                                                 workWidth, steeringLength)
+    local distanceToFieldEdge = turnContext:getDistanceToFieldEdge(startNode)
+    local turnOnField = driveStrategy:isTurnOnFieldActive()
+    -- if don't have to turn on field then pretend we have a lot of space
+    distanceToFieldEdge = turnOnField and distanceToFieldEdge or math.huge
+    CpUtil.debugVehicle(AITurn.debugChannel, vehicle, 'This is NOT a headland turn, turnOnField=%s distanceToFieldEdge=%.1f',
+            turnOnField, distanceToFieldEdge)
+    if distanceToFieldEdge > workWidth or steeringLength > 0 then
+        -- if there's plenty of space or it is a towed implement, stick with Dubins, that's easier
+        -- TODO: the generated Dubins turn may not fit on the field and we we'll move it back, forcing the
+        -- vehicle to reverse at the start and at the end of the turn. This will be very slow, and if the
+        -- vehicle is able to reverse, a Reeds-Shepp would be lot faster
+        return DubinsTurnManeuver(vehicle, turnContext, startNode, turningRadius, workWidth, steeringLength,
+                distanceToFieldEdge)
+    else
+        return ReedsSheppTurnManeuver(vehicle, turnContext, startNode, turningRadius, workWidth, steeringLength,
+                distanceToFieldEdge)
+    end
+end
+
+---@param rowEndClearance RowEndClearance|nil checks calculated turns for static objects
+function CourseTurn:setRowEndClearance(rowEndClearance)
+    self.rowEndClearance = rowEndClearance
+end
+
+--- A calculated turn, or a pathfinder turn when the calculated one would hit a static object
+function CourseTurn:startCalculatedTurn()
+    self:generateCalculatedTurn()
+    local objectName = self.rowEndClearance and self.rowEndClearance:findObjectOnCourse(self.turnCourse)
+    if objectName then
+        self:debug('The calculated turn would hit %s, generating a pathfinder turn instead', objectName)
+        -- falling back to the calculated turn would drive into it
+        self.stopWithoutPath = true
+        self:generatePathfinderTurn(false)
+    else
+        self.state = self.states.TURNING
+    end
 end
 
 ---@param clearance number|nil extra distance to keep around the vehicle, see PathfinderContext
@@ -740,9 +766,23 @@ function CourseTurn:onPathfindingDone(path)
         self:debug('Extending course at direction switch for reversing to %.1f m (or at least 1m)', -x)
         self.turnCourse:adjustForReversing(math.max(1, -x))
         TurnManeuver.setLowerImplements(self.turnCourse, endingTurnLength, true)
+    elseif self.stopWithoutPath then
+        self:debug('No path around the obstacle found in %d ms, stopping', g_currentMission.time - (self.pathfindingStartedAt or 0))
+        self.vehicle:stopCurrentAIJob(AIMessageCpErrorNoPathFound.new())
+        return
     else
         self:debug('No path found in %d ms, falling back to normal turn course generator', g_currentMission.time - (self.pathfindingStartedAt or 0))
         self:generateCalculatedTurn()
+        -- the pathfinder may have failed because of the very object this turn would drive into
+        if not self.rowEndClearance then
+            self.rowEndClearance = RowEndClearance(self.vehicle, self.driveStrategy, self.turnContext, self.workWidth)
+        end
+        local objectName = self.rowEndClearance:findObjectOnCourse(self.turnCourse)
+        if objectName then
+            self:debug('The calculated turn would hit %s, stopping', objectName)
+            self.vehicle:stopCurrentAIJob(AIMessageCpErrorNoPathFound.new())
+            return
+        end
     end
     self.ppc:setCourse(self.turnCourse)
     self.ppc:initialize(1)
@@ -752,6 +792,9 @@ end
 function CourseTurn:drawDebug()
     if self.turnCourse and self.turnCourse:isTemporary() and CpDebug:isChannelActive(CpDebug.DBG_TURN, self.vehicle) then
         self.turnCourse:draw()
+    end
+    if self.rowEndClearance and CpDebug:isChannelActive(CpDebug.DBG_TURN, self.vehicle) then
+        self.rowEndClearance:draw()
     end
 end
 

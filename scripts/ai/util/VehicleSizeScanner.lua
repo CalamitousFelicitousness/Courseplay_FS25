@@ -103,6 +103,55 @@ function VehicleSizeScanner:_measureDimension(vehicle, referenceNode, startDista
     return dimension
 end
 
+--- Left and right extents of the vehicle in slices behind referenceNode, along the root node's axes. A wide
+--- implement is often only wide at the rear (rake rotors, sprayer booms), which a single box can't follow.
+---@param referenceNode number the slices are relative to this node, usually the input attacher joint
+---@param sliceLength number
+---@param maxLength number scan this far behind referenceNode
+---@return table [{zFront, zRear, left, right}] front to rear, left positive, slices without the vehicle left out
+function VehicleSizeScanner:scanSlices(vehicle, referenceNode, sliceLength, maxLength)
+    local root = vehicle.rootNode
+    local rx, ry, rz = localToLocal(referenceNode, root, 0, 0, 0)
+    local xRot, yRot, zRot = getWorldRotation(root)
+    local reach = 25
+    self.vehicleBeingScanned = vehicle
+    local function hits(x1, x2, z1, z2)
+        self.scannedVehicleFound = false
+        local x, y, z = localToWorld(root, (x1 + x2) / 2, ry, (z1 + z2) / 2)
+        overlapBox(x, y, z, xRot, yRot, zRot, (x2 - x1) / 2, 5, (z2 - z1) / 2, '_overlapBoxCallback', self,
+                CpUtil.getDefaultCollisionFlags(), true, true, true, true)
+        return self.scannedVehicleFound
+    end
+    local slices = {}
+    for zFront = rz, rz - maxLength + sliceLength / 2, -sliceLength do
+        local zRear = zFront - sliceLength
+        if hits(rx - reach, rx + reach, zRear, zFront) then
+            -- a box from x to the far side hits the vehicle exactly when the vehicle reaches past x
+            local inside, outside = rx - reach, rx + reach
+            while outside - inside > 0.05 do
+                local x = (inside + outside) / 2
+                if hits(x, rx + reach, zRear, zFront) then
+                    inside = x
+                else
+                    outside = x
+                end
+            end
+            local left = outside
+            inside, outside = rx + reach, rx - reach
+            while inside - outside > 0.05 do
+                local x = (inside + outside) / 2
+                if hits(rx - reach, x, zRear, zFront) then
+                    inside = x
+                else
+                    outside = x
+                end
+            end
+            table.insert(slices, { zFront = zFront - rz, zRear = zRear - rz, left = left - rx, right = outside - rx })
+        end
+    end
+    return slices
+end
+
 function VehicleSizeScanner:_overlapBoxCallback(transformId)
     local collidingObject = g_currentMission.nodeToObject[transformId]
     if collidingObject and self.vehicleBeingScanned == collidingObject then

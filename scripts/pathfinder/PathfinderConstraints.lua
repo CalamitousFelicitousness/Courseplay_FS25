@@ -222,8 +222,18 @@ function PathfinderConstraints:isValidNode(node, ignoreTrailer, offFieldValid)
         PathfinderUtil.setWorldPositionAndRotationOnTerrain(PathfinderUtil.helperNode, x, z,
                 CpMathUtil.angleToGame(node.tTrailer), 0.5)
 
-        node.collidingShapes = node.collidingShapes + self.collisionDetector:findCollidingShapes(PathfinderUtil.helperNode,
+        local towedCollisions = self.collisionDetector:findCollidingShapes(PathfinderUtil.helperNode,
                 vehicleData:getTowedImplement(), vehicleData:getTowedImplementOverlapBoxParams())
+        local slices = vehicleData:getTowedImplementSliceBoxParams()
+        if towedCollisions > 0 and slices and #slices > 0 then
+            -- the hit may be in an empty corner of the box, like beside the drawbar of a rake wide only at the rear
+            towedCollisions = 0
+            for _, sliceBoxParams in ipairs(slices) do
+                towedCollisions = towedCollisions + self.collisionDetector:findCollidingShapes(PathfinderUtil.helperNode,
+                        vehicleData:getTowedImplement(), sliceBoxParams)
+            end
+        end
+        node.collidingShapes = node.collidingShapes + towedCollisions
         if node.collidingShapes > 0 then
             self.trailerCollisionNodeCount = self.trailerCollisionNodeCount + 1
         end
