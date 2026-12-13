@@ -664,8 +664,9 @@ function AIDriveStrategyUnloadCombine:driveBesideCombine()
             CpUtil.getName(self.vehicle), dz, speed, factor)
 
     local gx, gy, gz
-    -- Calculate an artificial goal point relative to the harvester to align better when starting to unload
-    if dz > 5 then
+    -- Calculate an artificial goal point relative to the harvester to align better when starting to unload, and
+    -- all the way to the pipe while it waits for us: in a bend it stands at an angle to its course
+    if dz > 5 or strategy:isWaitingForUnload() then
         _, _, dz = localToLocal(self.vehicle:getAIDirectionNode(), self:getPipeOffsetReferenceNode(), 0, 0, 0)
         gx, gy, gz = localToWorld(self:getPipeOffsetReferenceNode(),
         -- straight line parallel to the harvester, under the pipe, look ahead distance from the unloader
