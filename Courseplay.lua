@@ -206,6 +206,7 @@ function Courseplay:draw()
 		g_bunkerSiloManager:draw()
 		g_triggerManager:draw()
 		g_baleToCollectManager:draw()
+		g_fieldObstacleScanner:draw()
 	end
 	g_devHelper:draw()
 	CpDebug:draw()

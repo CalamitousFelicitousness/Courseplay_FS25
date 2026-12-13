@@ -172,6 +172,7 @@ Changelog 8.1.0.3
 		<sourceFile filename="scripts/field/FieldScanner.lua"/>
 		<sourceFile filename="scripts/field/FieldBoundaryDetector.lua"/>
 		<sourceFile filename="scripts/field/VineScanner.lua"/>
+		<sourceFile filename="scripts/field/FieldObstacleScanner.lua"/>
 
 		<sourceFile filename="scripts/silo/BunkerSiloVehicleController.lua"/>
 		<sourceFile filename="scripts/silo/BunkerSiloWrapper.lua"/>

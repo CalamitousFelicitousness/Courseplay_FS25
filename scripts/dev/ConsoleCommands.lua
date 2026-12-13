@@ -15,6 +15,7 @@ CpConsoleCommands.commands = {
 	{ 'cpLoadFile', 'Load a lua file', 'loadFile' },
 	{ 'cpToggleDevHelper', 'Toggle development helper visual debug info', 'cpToggleDevHelper' },
 	{ 'cpSaveAllFields', 'Save all fields of the map to an XML file for offline debugging', 'cpSaveAllFields' },
+	{ 'cpScanFieldObstacles', 'Find static objects on the current vehicle\'s field ("clear" removes them)', 'cpScanFieldObstacles' },
 	{ 'cpSaveAllVehiclePositions', 'Save the position of all vehicles', 'cpSaveAllVehiclePositions' },
 	{ 'cpRestoreAllVehiclePositions', 'Restore the position of all vehicles', 'cpRestoreAllVehiclePositions' },
 	{ 'cpSetPathfinderDebug', 'Set pathfinder visual debug level (0-2)', 'cpSetPathfinderDebug' },
@@ -218,6 +219,19 @@ end
 
 function CpConsoleCommands:cpSaveAllFields()
 	CpFieldUtil.saveAllFields()
+end
+
+function CpConsoleCommands:cpScanFieldObstacles(clear)
+	if clear == 'clear' then
+		g_fieldObstacleScanner:clear()
+		return
+	end
+	local vehicle = CpUtil.getCurrentVehicle()
+	local polygon = vehicle and vehicle.cpGetFieldPolygon and vehicle:cpGetFieldPolygon()
+	if polygon == nil then
+		return 'No field: enter a vehicle and select its field in the job menu first'
+	end
+	return g_fieldObstacleScanner:scan(polygon, vehicle:cpGetIslandPolygons())
 end
 
 function CpConsoleCommands:cpSaveAllVehiclePositions()
