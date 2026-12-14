@@ -165,6 +165,11 @@ function AIDriveStrategyCourse:beginAIWorkStart()
     self.aiWorkStartLoweringRequested = false
 end
 
+--- Unfold again mid-job, holding the vehicle like the startup does
+function AIDriveStrategyCourse:beginAIWorkPrepare()
+    self.aiWorkStart = { phase = "PREPARE", notBefore = g_time + 50, loop = g_updateLoopIndex }
+end
+
 function AIDriveStrategyCourse:cancelAIWorkStart()
     self.aiWorkStart = nil
     self.aiWorkStartCancelled = true

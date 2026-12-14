@@ -33,6 +33,9 @@ AIDriveStrategyFieldWorkCourse.myStates = {
     TEMPORARY = {},
     RETURNING_TO_START = {},
     DRIVING_TO_WORK_START_WAYPOINT = { showTurnContextDebug = true },
+    -- the unfolded rig would hit something on the way to the row start
+    FOLDING_FOR_ROW_START = { showTurnContextDebug = true },
+    DRIVING_FOLDED_TO_ROW_START = { showTurnContextDebug = true },
 }
 
 AIDriveStrategyFieldWorkCourse.normalFillLevelFullPercentage = 99.5
@@ -133,6 +136,9 @@ function AIDriveStrategyFieldWorkCourse:update(dt)
             if self.turnContext then
                 self.turnContext:drawDebug()
             end
+            if self.rowStartClearance then
+                self.rowStartClearance:draw()
+            end
         end
         -- TODO_22 check user setting
         if self.course:isTemporary() then
@@ -174,6 +180,10 @@ function AIDriveStrategyFieldWorkCourse:getDriveData(dt, vX, vY, vZ)
         gx, _, gz = self.ppc:getGoalPointPosition()
     end
     ----------------------------------------------------------------
+    if self.state == self.states.DRIVING_TO_WORK_START_WAYPOINT and self.rowStartToCheck then
+        self.rowStartToCheck = false
+        self:checkRowStartClearance()
+    end
     if self.state == self.states.INITIAL then
         -- We need a separate phase for preparing to make sure that the
         --   * onAIFieldWorkerStart,
@@ -233,6 +243,10 @@ function AIDriveStrategyFieldWorkCourse:getDriveData(dt, vX, vY, vZ)
         if maxSpeed ~= nil then
             self:setMaxSpeed(maxSpeed)
         end
+    elseif self.state == self.states.FOLDING_FOR_ROW_START then
+        self:waitForFoldingForRowStart(dt)
+    elseif self.state == self.states.DRIVING_FOLDED_TO_ROW_START then
+        self:driveFoldedToRowStart()
     end
 
     self:setAITarget()
@@ -273,7 +287,9 @@ function AIDriveStrategyFieldWorkCourse:initializeImplementControllers(vehicle)
     local defaultDisabledStates = {
         self.states.TEMPORARY,
         self.states.TURNING,
-        self.states.DRIVING_TO_WORK_START_WAYPOINT
+        self.states.DRIVING_TO_WORK_START_WAYPOINT,
+        self.states.FOLDING_FOR_ROW_START,
+        self.states.DRIVING_FOLDED_TO_ROW_START
     }
     self:addImplementController(vehicle, BalerController, Baler, {})
     self:addImplementController(vehicle, BaleWrapperController, BaleWrapper, defaultDisabledStates)
@@ -403,6 +419,8 @@ function AIDriveStrategyFieldWorkCourse:onLastWaypointPassed()
         self.vehicle:stopCurrentAIJob(AIMessageSuccessFinishedJob.new())
     elseif self.state == self.states.DRIVING_TO_WORK_START_WAYPOINT then
         self.workStarter:onLastWaypoint()
+    elseif self.state == self.states.DRIVING_FOLDED_TO_ROW_START then
+        self:unfoldAtRowStart()
     else
         -- by default, stop the job
         self:finishFieldWork()
@@ -526,6 +544,7 @@ function AIDriveStrategyFieldWorkCourse:startAlignmentTurn(fieldWorkCourse, star
                 self:getWorkWidth(), fm, bm, self:getTurnEndSideOffset(false), self:getTurnEndForwardOffset())
         self.workStarter = StartRowOnly(self.vehicle, self, self.ppc, self.turnContext, alignmentCourse)
         self.state = self.states.DRIVING_TO_WORK_START_WAYPOINT
+        self.rowStartToCheck = true
         self.proximityController:registerBlockingObjectListener(self, AIDriveStrategyFieldWorkCourse.onBlockingObject)
         self:startCourse(self.workStarter:getCourse(), 1)
     else
@@ -533,6 +552,68 @@ function AIDriveStrategyFieldWorkCourse:startAlignmentTurn(fieldWorkCourse, star
         self:startCourse(fieldWorkCourse, startIx)
         self.state = self.states.INITIAL
     end
+end
+
+--- Runs once the implements are unfolded: before that the rig's working outline is unknown.
+function AIDriveStrategyFieldWorkCourse:checkRowStartClearance()
+    self.rowStartClearance = RowStartClearance(self.vehicle, self.turnContext)
+    if self.rowStartClearance:check() > 0 then
+        -- extend the course to the new lowering point
+        local course = self.workStarter:getCourse():copy(self.vehicle, self.ppc:getCurrentWaypointIx())
+        self.workStarter = StartRowOnly(self.vehicle, self, self.ppc, self.turnContext, course)
+        self:startCourse(self.workStarter:getCourse(), 1)
+    end
+    local objectName = self.rowStartClearance:findObjectOnCourse(self.workStarter:getCourse(),
+            self.ppc:getCurrentWaypointIx())
+    if objectName then
+        self:debug('The way to the row start would hit %s, folding to drive there', objectName)
+        self.vehicle:prepareForAIDriving()
+        self.foldingForRowStartMs = 0
+        self.state = self.states.FOLDING_FOR_ROW_START
+    end
+end
+
+function AIDriveStrategyFieldWorkCourse:waitForFoldingForRowStart(dt)
+    self:setMaxSpeed(0)
+    local isReadyToDrive, blockingVehicle = self.vehicle:getIsAIReadyToDrive()
+    if not isReadyToDrive then
+        -- something that does not fold may never report ready
+        if not self.vehicle:getIsAIPreparingToDrive() then
+            self.foldingForRowStartMs = self.foldingForRowStartMs + dt
+        end
+        if self.foldingForRowStartMs < 2000 then
+            self:debugSparse('Folding for the row start, waiting for %s', CpUtil.getName(blockingVehicle))
+            return
+        end
+    end
+    self.rowStartClearance:measureRig()
+    local objectName = self.rowStartClearance:findObjectOnCourse(self.workStarter:getCourse(),
+            self.ppc:getCurrentWaypointIx())
+    if objectName then
+        self:debug('Folded, the way to the row start would still hit %s, stopping', objectName)
+        self.vehicle:stopCurrentAIJob(AIMessageCpErrorNoPathFound.new())
+    else
+        self:debug('Folded, driving to the row start')
+        self.state = self.states.DRIVING_FOLDED_TO_ROW_START
+    end
+end
+
+--- Stop where the implements are lowered, the only place on the way known to be clear for the unfolded rig
+function AIDriveStrategyFieldWorkCourse:driveFoldedToRowStart()
+    local _, _, dz = localToLocal(self.vehicle:getAIDirectionNode(), self.turnContext.vehicleAtTurnEndNode, 0, 0, 0)
+    if dz > -0.3 then
+        self:setMaxSpeed(0)
+        self:unfoldAtRowStart()
+    else
+        self:setMaxSpeed(math.max(2, math.min(self.settings.turnSpeed:getValue(), -dz)))
+    end
+end
+
+function AIDriveStrategyFieldWorkCourse:unfoldAtRowStart()
+    self:debug('At the row start, unfolding')
+    self.state = self.states.DRIVING_TO_WORK_START_WAYPOINT
+    -- holds the vehicle until unfolded
+    self:beginAIWorkPrepare()
 end
 
 --- Back to the start waypoint after done
