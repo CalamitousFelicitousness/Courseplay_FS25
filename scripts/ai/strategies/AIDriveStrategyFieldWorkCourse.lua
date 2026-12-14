@@ -473,15 +473,16 @@ end
 --- Attempt to recover from a turn where the vehicle got blocked. This replaces the current turn with a
 --- RecoveryTurn, which just backs up a bit and then uses the pathfinder to create a turn back to the
 --- start of the next row.
----@param reverseDistance number|nil distance to back up before retrying pathfinding (default 10 m)
+---@param distance number|nil distance to move away before retrying pathfinding (default 10 m)
 ---@param retryCount number|nil how many times have we tried to recover so far? (to limit the number of retries)
 ---@param blockedByVehicle boolean|nil blocked by a vehicle that won't move for us, not by an object
+---@param forward boolean|nil the obstacle is behind: pull forward instead of backing up
 ---@return boolean true if a recovery turn could be created
-function AIDriveStrategyFieldWorkCourse:startRecoveryTurn(reverseDistance, retryCount, blockedByVehicle)
+function AIDriveStrategyFieldWorkCourse:startRecoveryTurn(distance, retryCount, blockedByVehicle, forward)
     self:debug('Blocked in a turn, attempt to recover')
     if self.turnContext then
         self.aiTurn = RecoveryTurn(self.vehicle, self, self.ppc, self.proximityController, self.turnContext,
-                self.course, self.workWidth, reverseDistance, retryCount, blockedByVehicle)
+                self.course, self.workWidth, distance, retryCount, blockedByVehicle, forward)
         self.state = self.states.TURNING
         return true
     else

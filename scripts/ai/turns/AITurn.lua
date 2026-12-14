@@ -51,7 +51,7 @@ function AITurn:init(vehicle, driveStrategy, ppc, proximityController, turnConte
     self:addState('FINISHING_ROW')
     self:addState('TURNING')
     self:addState('ENDING_TURN')
-    self:addState('REVERSING_AFTER_BLOCKED')
+    self:addState('MOVING_AWAY_AFTER_BLOCKED')
     self:addState('WAITING_FOR_PATHFINDER')
     self.vehicle = vehicle
     self.workEndHandler = WorkEndHandler(vehicle, driveStrategy)
@@ -118,8 +118,9 @@ function AITurn:startRecoveryTurn(...)
     self.driveStrategy:startRecoveryTurn(...)
 end
 
-function AITurn:onBlocked()
-    self:startRecoveryTurn(1 * self.turningRadius)
+---@param isBack boolean it is behind us, pull forward away from it
+function AITurn:onBlocked(isBack)
+    self:startRecoveryTurn(1 * self.turningRadius, nil, nil, isBack)
 end
 
 --- A vehicle that won't move for us (AutoDrive, parked) is blocking the turn.
@@ -833,13 +834,17 @@ end
 RecoveryTurn = CpObject(CourseTurn)
 -- an AutoDrive vehicle usually drives on once we backed off, a parked one never does
 RecoveryTurn.waitForBlockingVehicleMs = 15000
----@param reverseDistance number|nil distance to back up before retrying pathfinding, default 10 m
+-- lined up with the next row within these, work from where we stand instead of turning
+RecoveryTurn.onRowMaxOffset = 1
+RecoveryTurn.onRowMaxAngle = math.rad(10)
+---@param distance number|nil distance to move away from the obstacle before retrying pathfinding, default 10 m
 ---@param retryCount number|nil this attempt's retry count, that is how many times so far have this turn tried to
 --- recover? First call should be 0 (default)
 ---@param blockedByVehicle boolean|nil blocked by a vehicle that won't move for us: always back up first, and
 --- instead of giving up, wait for it to clear and try again
+---@param forward boolean|nil the obstacle is behind us: move away forward instead of backing up
 function RecoveryTurn:init(vehicle, driveStrategy, ppc, proximityController, turnContext, fieldWorkCourse, workWidth,
-                           reverseDistance, retryCount, blockedByVehicle, name)
+                           distance, retryCount, blockedByVehicle, forward, name)
     CourseTurn.init(self, vehicle, driveStrategy, ppc, proximityController, turnContext, fieldWorkCourse, workWidth, name or 'RecoveryTurn')
     self:addState('WAITING_FOR_BLOCKER')
     -- we could also just unregister, but this way we'll have a log entry in case the recovery is
@@ -856,21 +861,26 @@ function RecoveryTurn:init(vehicle, driveStrategy, ppc, proximityController, tur
         self:debug('Starting a pathfinder turn to recover after being blocked without reversing first')
         self:generatePathfinderTurn(false, self:getClearance())
     else
-        reverseDistance = reverseDistance or 10
-        self:debug('reversing before pathfinding, retry count %d, reverse distance %.1f',
-                self.retryCount, reverseDistance)
-        self.state = self.states.REVERSING_AFTER_BLOCKED
-        -- start at the node the PPC follows in reverse and along its heading: a towed implement is at an angle
-        -- to the tractor in a turn, and a course along the tractor's axis jackknifes it
-        local reverserNode = AIUtil.getReverserNode(self.vehicle) or AIUtil.getDirectionNode(self.vehicle)
-        self.turnCourse = Course.createFromNode(self.vehicle, reverserNode, 0, 0, -reverseDistance, -5, true)
+        distance = distance or 10
+        self:debug('%s before pathfinding, retry count %d, distance %.1f',
+                forward and 'pulling forward' or 'reversing', self.retryCount, distance)
+        self.state = self.states.MOVING_AWAY_AFTER_BLOCKED
+        if forward then
+            self.turnCourse = Course.createFromNode(self.vehicle, self.vehicle:getAIDirectionNode(), 0, 0,
+                    distance, 5, false)
+        else
+            -- start at the node the PPC follows in reverse and along its heading: a towed implement is at an angle
+            -- to the tractor in a turn, and a course along the tractor's axis jackknifes it
+            local reverserNode = AIUtil.getReverserNode(self.vehicle) or AIUtil.getDirectionNode(self.vehicle)
+            self.turnCourse = Course.createFromNode(self.vehicle, reverserNode, 0, 0, -distance, -5, true)
+        end
         self.ppc:setCourse(self.turnCourse)
         self.ppc:initialize(1)
     end
 end
 
 function RecoveryTurn:turn()
-    if self.state == self.states.REVERSING_AFTER_BLOCKED then
+    if self.state == self.states.MOVING_AWAY_AFTER_BLOCKED then
         return AITurn.turn(self)
     elseif self.state == self.states.WAITING_FOR_BLOCKER then
         if self.waitOver:get() then
@@ -897,9 +907,9 @@ end
 function RecoveryTurn:onWaypointPassed(ix, course)
     AITurn.onWaypointPassed(self, ix, course)
     if self.turnCourse and self.turnCourse:isLastWaypointIx(ix) then
-        if self.state == self.states.REVERSING_AFTER_BLOCKED then
+        if self.state == self.states.MOVING_AWAY_AFTER_BLOCKED then
             self:debug('Starting a pathfinder turn to recover after being blocked')
-            self:generatePathfinderTurn(false, self:getClearance())
+            self:planRecovery()
         end
     end
 end
@@ -909,30 +919,47 @@ function RecoveryTurn:getClearance()
     return ProximityController.stopThresholdNormal + 0.25
 end
 
+--- Pathfinder turn to the next row, or work from here when already lined up on it past its start, as after
+--- pulling forward out of the reverse to the row start: any turn from there loops away and back.
+function RecoveryTurn:planRecovery()
+    local node = self.turnContext.vehicleAtTurnEndNode
+    local directionNode = self.vehicle:getAIDirectionNode()
+    local dx, _, dz = localToLocal(directionNode, node, 0, 0, 0)
+    local dirX, _, dirZ = localDirectionToLocal(directionNode, node, 0, 0, 1)
+    if dz >= 0 and math.abs(dx) < self.onRowMaxOffset and math.abs(math.atan2(dirX, dirZ)) < self.onRowMaxAngle then
+        self:debug('On the next row %.1f m past the turn end (dx %.1f), working from here', dz, dx)
+        self:resumeFieldworkAfterTurn(self.turnContext.turnEndWpIx)
+    else
+        self:generatePathfinderTurn(false, self:getClearance())
+    end
+end
+
 ---@param isBack boolean it is behind us
 function RecoveryTurn:onBlockedByVehicle(isBack)
     if self.state == self.states.WAITING_FOR_BLOCKER then
         return
-    elseif self.state == self.states.REVERSING_AFTER_BLOCKED then
+    elseif self.state == self.states.MOVING_AWAY_AFTER_BLOCKED then
         self:debug('Blocked by a vehicle while backing up, try the turn from here')
-        self:generatePathfinderTurn(false, self:getClearance())
+        self:planRecovery()
     else
         self:debug('Blocked by a vehicle again, backing up to let it pass')
         self:startRecoveryTurn(isBack and 0 or self.turningRadius, self.retryCount + 1, true)
     end
 end
 
-function RecoveryTurn:onBlocked()
-    if self.state == self.states.REVERSING_AFTER_BLOCKED then
-        -- backing up again from the same spot hits the same thing, like a bale the baler just dropped
-        self:debug('Blocked while backing up, try the turn from here')
-        self:generatePathfinderTurn(false, self:getClearance())
+---@param isBack boolean it is behind us
+function RecoveryTurn:onBlocked(isBack)
+    if self.state == self.states.MOVING_AWAY_AFTER_BLOCKED then
+        -- moving away again from the same spot hits the same thing, like a bale the baler just dropped
+        self:debug('Blocked while moving away, try the turn from here')
+        self:planRecovery()
         return
     end
     if self.retryCount < 1 then
         self:debug('Recovering from blocked turn unsuccessful after %d tries, trying again.', self.retryCount + 1)
-        -- back up (a bit more, if we already did) and see if that works
-        self:startRecoveryTurn((self.reversedFirst and 0.5 or 1) * self.turningRadius, self.retryCount + 1)
+        -- move away (a bit more, if we already did) and see if that works
+        self:startRecoveryTurn((self.reversedFirst and 0.5 or 1) * self.turningRadius, self.retryCount + 1, nil,
+                isBack)
     else
         self:debug('Recovering from blocked turn unsuccessful, giving up after %d tries.', self.retryCount + 1)
         self:resumeFieldworkAfterTurn(self.turnContext.turnEndWpIx)
